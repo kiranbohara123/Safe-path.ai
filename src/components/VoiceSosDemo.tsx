@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
 
-type VoiceStatus = 'idle' | 'starting' | 'listening' | 'detected' | 'error';
+type VoiceStatus = 'idle' | 'starting' | 'listening' | 'paused' | 'detected' | 'error';
 type SpeechResultEvent = {
   resultIndex: number;
   results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
@@ -35,19 +35,32 @@ function recognitionConstructor() {
   return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
 }
 
-// Normalize spacing and punctuation, but avoid generic phrases like "help me".
+// Match the explicitly armed demonstration keywords; no real emergency dispatch.
 export function matchesVoiceSOS(text: string): boolean {
   const normalized = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  return /\b(?:help safe ?path|safe ?path help)\b/.test(normalized);
+  return /\b(?:help safe ?path|safe ?path help|help me)\b/.test(normalized);
 }
 
-export function VoiceSosDemo() {
+type VoiceControls = {
+  status: VoiceStatus; message: string; active: boolean;
+  localReady: boolean; localSetupBusy: boolean;
+  stop: () => void; begin: (local?: boolean, resumed?: boolean) => void;
+  prepareLocal: () => Promise<void>; sample: () => void;
+};
+const VoiceContext = createContext<VoiceControls | null>(null);
+
+export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
   const recognitionRef = useRef<BrowserRecognition | null>(null);
+  const armed = useRef(false);
+  const localMode = useRef(false);
+  const restartAttempts = useRef(0);
+  const restartTimer = useRef<number | undefined>(undefined);
+  const beginRef = useRef<(local?: boolean, resumed?: boolean) => void>(() => {});
+  const setupGeneration = useRef(0);
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [localReady, setLocalReady] = useState(false);
   const [localSetupBusy, setLocalSetupBusy] = useState(false);
-  const setupGeneration = useRef(0);
-  const [message, setMessage] = useState('Microphone off. Start listening when you are ready.');
+  const [message, setMessage] = useState('Microphone off. Start listening once to arm hands-free Voice SOS.');
 
   const releaseRecognition = () => {
     const current = recognitionRef.current;
@@ -57,44 +70,48 @@ export function VoiceSosDemo() {
       try { current.abort(); } catch { /* already stopped */ }
     }
   };
-
+  const clearRestart = () => {
+    if (restartTimer.current !== undefined) window.clearTimeout(restartTimer.current);
+    restartTimer.current = undefined;
+  };
+  const disarm = () => { armed.current = false; clearRestart(); releaseRecognition(); };
   const stop = () => {
-    releaseRecognition();
+    disarm();
     setStatus('idle');
     setMessage('Listening stopped. Microphone off.');
   };
-
-  const detect = (source: 'voice' | 'sample') => {
-    releaseRecognition();
+  const detect = (source: 'voice'|'sample') => {
+    disarm();
     setStatus('detected');
     setMessage(source === 'voice'
       ? 'Voice keyword detected. Simulated SOS activated; no alert was sent.'
       : 'Sample keyword matched. Simulated SOS activated; no microphone or alert was used.');
   };
-
   useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden && recognitionRef.current) stop();
+      if (document.hidden && armed.current) {
+        clearRestart(); releaseRecognition(); setStatus('paused');
+        setMessage('Voice SOS armed; microphone paused while this tab is hidden.');
+      } else if (!document.hidden && armed.current && !recognitionRef.current) {
+        beginRef.current(localMode.current, true);
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       setupGeneration.current++;
-      releaseRecognition();
+      disarm();
     };
   }, []);
 
   const prepareLocal = async () => {
     const Recognition = recognitionConstructor();
     if (!Recognition?.available || !Recognition.install || !window.isSecureContext) {
-      setStatus('error');
-      setMessage('On-device speech is unavailable in this browser. Try an updated desktop Chrome or the sample test.');
-      return;
+      setStatus('error'); setMessage('On-device speech is unavailable in this browser. Try an updated desktop Chrome or the sample test.'); return;
     }
     const generation = ++setupGeneration.current;
-    setLocalSetupBusy(true);
-    setStatus('idle');
-    setMessage('Checking the browser’s on-device English recognition pack...');
+    setLocalSetupBusy(true); setStatus('idle');
+    setMessage('Checking the on-device English recognition pack...');
     try {
       const availability = await Recognition.available(LOCAL_OPTIONS);
       if (setupGeneration.current !== generation) return;
@@ -109,11 +126,10 @@ export function VoiceSosDemo() {
       }
       if (setupGeneration.current !== generation) return;
       setLocalReady(true);
-      setMessage('English on-device speech is ready. Press Start on-device listening to use your microphone.');
+      setMessage('English on-device speech is ready. Press Start on-device listening once to arm Voice SOS.');
     } catch {
       if (setupGeneration.current === generation) {
-        setLocalReady(false);
-        setStatus('error');
+        setLocalReady(false); setStatus('error');
         setMessage('Could not prepare on-device speech. Try an updated browser, check your connection, or use the sample test.');
       }
     } finally {
@@ -121,22 +137,22 @@ export function VoiceSosDemo() {
     }
   };
 
-  const begin = (local = false) => {
-    if (recognitionRef.current) return;
+  const begin = (local = false, resumed = false) => {
+    if (recognitionRef.current || document.hidden) return;
+    if (!resumed) { armed.current = true; localMode.current = local; restartAttempts.current = 0; }
+    if (!armed.current) return;
+    clearRestart();
     const Recognition = recognitionConstructor();
     if (!Recognition || !window.isSecureContext) {
-      setStatus('error');
+      disarm(); setStatus('error');
       setMessage('Speech recognition is unavailable in this browser. Use the sample test or try a supported browser over HTTPS.');
       return;
     }
-    setStatus('starting');
-    setMessage('Waiting for microphone permission and speech recognition...');
+    setStatus('starting'); setMessage('Waiting for microphone permission and speech recognition...');
     try {
       const recognition = new Recognition();
       recognitionRef.current = recognition;
-      recognition.continuous = true;
-      recognition.interimResults = false;
-      recognition.lang = 'en-US';
+      recognition.continuous = true; recognition.interimResults = false; recognition.lang = 'en-US';
       if (local) {
         if (!localReady || !('processLocally' in recognition)) throw new Error('On-device speech unavailable');
         recognition.processLocally = true;
@@ -144,22 +160,18 @@ export function VoiceSosDemo() {
       recognition.onstart = () => {
         if (recognitionRef.current !== recognition) return;
         setStatus('listening');
-        setMessage(local ? 'Listening on device. Say HELP SAFEPATH or SAFEPATH HELP.' : 'Listening. Say HELP SAFEPATH or SAFEPATH HELP.');
+        setMessage(local ? 'Listening on device. Say HELP ME or HELP SAFEPATH.' : 'Listening. Say HELP ME or HELP SAFEPATH.');
       };
       recognition.onresult = event => {
         if (recognitionRef.current !== recognition) return;
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
-          if (result.isFinal && matchesVoiceSOS(result[0].transcript)) {
-            detect('voice');
-            return;
-          }
+          if (result.isFinal && matchesVoiceSOS(result[0].transcript)) { detect('voice'); return; }
         }
       };
       recognition.onerror = event => {
         if (recognitionRef.current !== recognition) return;
-        releaseRecognition();
-        setStatus('error');
+        disarm(); setStatus('error');
         setMessage(event.error === 'not-allowed' || event.error === 'service-not-allowed'
           ? 'Microphone or speech recognition permission was denied. Check your browser permissions and try again.'
           : event.error === 'audio-capture'
@@ -171,32 +183,46 @@ export function VoiceSosDemo() {
       recognition.onend = () => {
         if (recognitionRef.current !== recognition) return;
         releaseRecognition();
-        setStatus('idle');
-        setMessage('Listening ended. Start again to retry.');
+        if (armed.current && !document.hidden && restartAttempts.current < 3) {
+          restartAttempts.current++; setStatus('starting');
+          setMessage('Reconnecting hands-free recognition...');
+          restartTimer.current = window.setTimeout(() => beginRef.current(localMode.current,true), 600*restartAttempts.current);
+        } else {
+          disarm(); setStatus('idle'); setMessage('Listening ended. Start again to retry.');
+        }
       };
       recognition.start();
     } catch {
-      releaseRecognition();
-      setStatus('error');
+      disarm(); setStatus('error');
       setMessage('Could not start speech recognition. Check browser support or use the sample test.');
     }
   };
+  beginRef.current = begin;
+  const active = status === 'starting' || status === 'listening' || status === 'paused';
+  const sample = () => { if (matchesVoiceSOS('HELP SAFEPATH')) detect('sample'); };
+  return <VoiceContext.Provider value={{status,message,active,localReady,localSetupBusy,stop,begin,prepareLocal,sample}}>
+    {children}
+    {(active || status==='detected') && <aside aria-label="Hands-free Voice SOS status" className="fixed bottom-20 sm:bottom-4 right-3 z-[2000] max-w-[280px] rounded-xl border border-indigo-500/50 bg-slate-900 p-3 text-xs text-white shadow-xl">
+      <div role="status" aria-live="polite">{status==='detected' ? 'Simulated SOS triggered. No real alert sent.' : status==='paused' ? 'Voice SOS armed · paused' : 'Voice SOS armed · simulated'}</div>
+      <button type="button" onClick={stop} className="mt-2 rounded-md border border-white/20 px-2 py-1">{status==='detected' ? 'Dismiss preview' : 'Disarm voice SOS'}</button>
+    </aside>}
+  </VoiceContext.Provider>;
+}
 
-  const active = status === 'starting' || status === 'listening';
+export function VoiceSosDemo() {
+  const controls = useContext(VoiceContext);
+  if (!controls) return null;
+  const { status, message, active, localReady, localSetupBusy, stop, begin, prepareLocal, sample } = controls;
   return (
     <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-3">
       <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center"><Mic className="w-6 h-6" /></div>
       <h3 className="text-base font-bold text-slate-900 dark:text-white">Voice Keyword SOS</h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400">Exam simulation. Start listening and say “HELP SAFEPATH”. A detected keyword demonstrates the SOS response without sending alerts.</p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">Microphone use is optional; your browser may process speech through its speech service. SafePath does not save the recording or transcript. Listening ends when you leave this page or stop.</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Exam simulation. Arm Voice SOS once, then say "HELP ME" or "HELP SAFEPATH" on any page. The detected phrase activates a simulated SOS without sending alerts.</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">Microphone use is optional; your browser may process speech through its speech service. SafePath does not save the recording or transcript. Listening stays armed as you navigate the website, pauses on hidden tabs, and ends when you disarm or close/reload the site.</p>
       <div role="status" aria-live="polite" className={'rounded-xl p-2 text-xs font-semibold ' + (status === 'detected' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200')}>{message}</div>
-      <button type="button" disabled={localSetupBusy} onClick={active ? stop : () => begin(false)} className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
-        {active ? 'Stop listening' : 'Start listening'}
-      </button>
-      <button type="button" disabled={active || localSetupBusy} onClick={localReady ? () => begin(true) : prepareLocal} className="w-full py-2.5 px-3 rounded-xl border border-indigo-500 text-indigo-700 dark:text-indigo-300 text-xs font-bold disabled:opacity-50">
-        {localSetupBusy ? 'Preparing on-device speech...' : localReady ? 'Start on-device listening' : 'Set up on-device speech (language pack)'}
-      </button>
-      <button type="button" disabled={active || localSetupBusy} onClick={() => { if (matchesVoiceSOS('HELP SAFEPATH')) detect('sample'); }} className="w-full py-2 px-3 rounded-xl border border-indigo-500 text-indigo-600 dark:text-indigo-300 text-xs font-bold disabled:opacity-50">Test sample keyword (no microphone)</button>
+      <button type="button" disabled={localSetupBusy} onClick={active ? stop : () => begin(false)} className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">{active ? 'Stop listening' : 'Start listening'}</button>
+      <button type="button" disabled={active || localSetupBusy} onClick={localReady ? () => begin(true) : prepareLocal} className="w-full py-2.5 px-3 rounded-xl border border-indigo-500 text-indigo-700 dark:text-indigo-300 text-xs font-bold disabled:opacity-50">{localSetupBusy ? 'Preparing on-device speech...' : localReady ? 'Start on-device listening' : 'Set up on-device speech (language pack)'}</button>
+      <button type="button" disabled={active || localSetupBusy} onClick={sample} className="w-full py-2 px-3 rounded-xl border border-indigo-500 text-indigo-600 dark:text-indigo-300 text-xs font-bold disabled:opacity-50">Test sample keyword (no microphone)</button>
     </div>
   );
 }

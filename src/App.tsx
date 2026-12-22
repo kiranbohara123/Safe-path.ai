@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { OfflineBanner } from './components/layout/OfflineBanner';
+import { VoiceSosProvider } from './components/VoiceSosDemo';
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
@@ -48,6 +49,7 @@ export function App() {
       <ToastProvider>
         <AuthProvider>
         <SafetyProvider>
+          <VoiceSosProvider>
           <div className="relative min-h-screen bg-[#06070b] overflow-hidden selection:bg-emerald-500 selection:text-black">
             <OfflineBanner />
             {/* Ambient Background Glows */}
@@ -100,6 +102,7 @@ export function App() {
               </Router>
             </div>
           </div>
+          </VoiceSosProvider>
         </SafetyProvider>
         </AuthProvider>
       </ToastProvider>
