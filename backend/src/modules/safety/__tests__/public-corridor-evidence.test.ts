@@ -26,4 +26,39 @@ describe('public corridor evidence', () => {
     expect(day.factors.find(f=>f.name==='Local reported complaint intensity')?.description).toContain('during day');
     expect(night.factors.find(f=>f.name==='Local reported complaint intensity')?.description).toContain('during night');
   });
+  test('Bengaluru exposes real mapped infrastructure and timetable context without inventing crowds',()=>{
+    const r=analyzePublicCorridorEvidence(12.9763,77.5929,new Date('2026-12-22T20:00:00Z'))!;
+    const factors=r.factors;
+    expect(factors.find(f=>f.name==='Mapped lighting support')?.description).toContain('OpenStreetMap');
+    expect(factors.find(f=>f.name==='Mapped pedestrian infrastructure')?.description).toContain('OpenStreetMap');
+    expect(factors.find(f=>f.name==='Listed public transport access')?.score).not.toBeNull();
+    expect(factors.find(f=>f.name==='Listed transit schedule')).toMatchObject({score:null,weight:0,evidenceStatus:'context'});
+    expect(factors.find(f=>f.name==='Modeled amenity accessibility')).toMatchObject({score:null,weight:0,evidenceStatus:'context'});
+    expect(factors.find(f=>f.name==='Pedestrian activity')).toMatchObject({score:null,weight:0,evidenceStatus:'unavailable'});
+  });
+  test('Manhattan observational data is visible but not falsely scored as crime risk',()=>{
+    const result=analyzePublicCorridorEvidence(40.7128,-74.0060,new Date('2026-12-23T16:00:00Z'))!;
+    for(const name of ['Lighting maintenance','Historical transit activity','Sampled pedestrian activity','2025 reported complaint context']){
+      const f=result.factors.find(f=>f.name===name)!;
+      expect(f).toBeDefined();expect(f.score).toBeNull();expect(f.weight).toEqual(0);
+    }
+    expect(result.factors.find(f=>f.name==='Lighting maintenance')?.description).toContain('311');
+    expect(result.factors.find(f=>f.name==='Listed public transport access')?.score).not.toBeNull();
+    expect(result.factors.find(f=>f.name==='2025 reported complaint context')?.evidenceStatus).toBe('context');
+  });
+  test('missing mapped infrastructure outside the small extract is not zero',()=>{
+    const r=analyzePublicCorridorEvidence(12.966,77.583,new Date('2026-12-23T10:00:00Z'))!;
+    for(const name of ['Mapped lighting support','Mapped pedestrian infrastructure']){
+      expect(r.factors.find(f=>f.name===name)).toMatchObject({score:null,weight:0,evidenceStatus:'unavailable'});
+    }
+  });
+  test('daylight weighting is dynamic without a fabricated penalty',()=>{
+    const day=analyzePublicCorridorEvidence(12.9763,77.5929,new Date('2026-12-23T06:00:00Z'))!;
+    const night=analyzePublicCorridorEvidence(12.9763,77.5929,new Date('2026-12-23T18:00:00Z'))!;
+    const a=day.factors.find(f=>f.name==='Daylight and time weighting')!;
+    const b=night.factors.find(f=>f.name==='Daylight and time weighting')!;
+    expect(a.description).toContain('day');expect(b.description).toContain('night');
+    expect(a.score).toBeNull();expect(b.score).toBeNull();
+  });
+
 });

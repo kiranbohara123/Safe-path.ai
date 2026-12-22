@@ -10,6 +10,7 @@ export interface LatLng {
 export type DataStatus = 'SUFFICIENT_DATA' | 'LIMITED_DATA' | 'UNAVAILABLE';
 
 export interface ISafetyFactor {
+  evidenceStatus?: 'scored' | 'context' | 'unavailable';
   name: string;
   weight: number;
   score: number | null;

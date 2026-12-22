@@ -106,8 +106,11 @@ function buildJourneyContext(analysis: IRouteSafetyAnalysisResult): IJourneyCont
     const validDistance=analysis.segments.filter(s=>s.safetyScore!==null).reduce((sum,s)=>sum+s.distanceMeters,0);
     const weight=samples.reduce((sum,x)=>sum+x.f.weight*x.dist,0)/Math.max(validDistance,1);
     const contribution=samples.reduce((sum,x)=>sum+x.f.contribution*x.dist,0)/Math.max(validDistance,1);
-    return {name,weight,contribution,score:weight>0?Math.round(contribution/weight):null,
-      description:sumDistance>0?'Distance-weighted factor from '+Math.round(sumDistance)+' m of observed route. See current segment for source details.':'No measured evidence for this factor along the route.'};
+    const contextOnly=samples.filter(({f})=>f.evidenceStatus==='context');
+    const contextDistance=contextOnly.reduce((sum,x)=>sum+x.dist,0);
+    const evidenceStatus: 'scored'|'context'|'unavailable'=weight>0?'scored':contextOnly.length?'context':'unavailable';
+    return {name,weight,contribution,score:weight>0?Math.round(contribution/weight):null,evidenceStatus,
+      description:sumDistance>0?'Distance-weighted factor from '+Math.round(sumDistance)+' m of observed route. See segment details for source observations.':contextDistance>0?'Context available along '+Math.round(contextDistance)+' m of sampled route. Not included in score. See segment details.':'No measured evidence for this factor along the route.'};
   }) : (analysis.segments[0]?.factors ?? []);
   const remainingRoute: IRouteSegmentContext = {
     safetyScore: analysis.safetyScore,

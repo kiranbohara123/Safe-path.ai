@@ -534,7 +534,7 @@ export class RuleBasedSafetyPredictor implements ISafetyPredictor {
     if (overallScore !== null) {
       if (partialEvidence) {
         summaryExplanations.push(`Partial public-evidence index: ${overallScore}/100. Coverage measures route length with some evidence, not all factors. Confidence is a heuristic source-completeness indicator; this is not a calibrated prediction of crime or personal safety.`);
-        summaryExplanations.push('Mapped facility locations and published historical complaint trends are real sources; unavailable lighting, crowds and unverified local events are excluded. CCTV is not used.');
+        summaryExplanations.push('Mapped facilities, reported complaints, physical infrastructure tags, and listed transport access are partial evidence. Reported maintenance, pedestrian samples, transit activity, and accessibility context are shown where available; unverified operation, actual crowd conditions and CCTV are not scored.');
       } else {
         summaryExplanations.push(`Estimated safety signal across the route (${overallScore}).`);
       }

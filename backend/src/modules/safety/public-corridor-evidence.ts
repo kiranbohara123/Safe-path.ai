@@ -3,10 +3,11 @@ import manhattanFacilities from './data/manhattan-public-facilities.json';
 import bengaluruCrimes from './data/bengaluru-reported-crimes.json';
 import manhattanCrimes from './data/manhattan-aggregated-complaints.json';
 import type { ISafetyAnalysisResult, ISafetyFactor } from './safety.interfaces';
+import { getPublicInfrastructureFactors, type PublicEvidenceFactor } from './public-infrastructure-evidence';
 
 type PublicPlace = { kind: string; name: string; lat: number; lng: number };
 type Annual = { year: number; count: number };
-type RawFactor = { name: string; nominal: number; reliability: number; score: number | null; description: string };
+type RawFactor = PublicEvidenceFactor;
 const clamp = (x: number, lo=0, hi=100) => Math.max(lo,Math.min(hi,x));
 const distanceMeters = (lat: number,lng: number,point:PublicPlace) => {
   const rad=Math.PI/180;
@@ -49,7 +50,7 @@ export function analyzePublicCorridorEvidence(lat:number,lng:number,time:Date):I
   const period=hour<6||hour>=18?'night':'day';
   const claimedHour=String(hour).padStart(2,'0')+':00 local hour';
   const raw:RawFactor[]=[];
-  for(const [kind,nominal] of [['police',0.30],['hospital',0.25]] as const) {
+  for(const [kind,nominal] of [['police',0.26],['hospital',0.20]] as const) {
     const n=nearest(lat,lng,places,kind);
     raw.push({name:kind==='police'?'Listed police proximity':'Listed hospital proximity',
       nominal,reliability:bangalore?0.60:0.85,score:n?Math.round(clamp(100-n.meters/30,0,95)):null,
@@ -57,24 +58,24 @@ export function analyzePublicCorridorEvidence(lat:number,lng:number,time:Date):I
       'No listed '+kind+' within 3 km in the available snapshot; real availability unknown. '+source+'.'});
   }
   const hist=trend(bangalore?bengaluruCrimes.annual:manhattanCrimes.annual);
-  raw.push({name:'Regional reported-crime trend',nominal:0.15,reliability:0.30,score:hist.score,
+  raw.push({name:'Regional reported-crime trend',nominal:0.14,reliability:0.30,score:hist.score,
     description:region+' '+hist.latest.year+': '+hist.latest.count.toLocaleString('en-US')+' published reports ('+(bangalore?'registered crimes against women; NCRB/Karnataka police':'complaints with recorded female victim sex; NYPD')+'). Compared with weighted prior three-year count, not population-adjusted or road-specific.'});
   const cell=manhattan?manhattanCrimes.cells.find(x=>x.latCell===Math.floor(lat*100)&&x.lngCell===Math.floor(lng*100)):undefined;
   if(cell) {
     const count=cell[period];const peers=manhattanCrimes.cells.map(x=>x[period]);
     const percentile=(peers.filter(x=>x<count).length+0.5*peers.filter(x=>x===count).length)/peers.length;
-    raw.push({name:'Local reported complaint intensity',nominal:0.20,reliability:0.45,score:Math.round(clamp(100*(1-percentile),15,85)),
+    raw.push({name:'Local reported complaint intensity',nominal:0.18,reliability:0.45,score:Math.round(clamp(100*(1-percentile),15,85)),
       description:'NYPD 2021–2024 female-victim complaint count in coarse ~1 km cell during '+period+': '+count.toLocaleString('en-US')+'. Relative to other published cells in the same time bin; counts are not exposure-normalized and some offenses have no coordinates.'});
-  } else raw.push({name:'Local reported complaint intensity',nominal:0.20,reliability:0,score:null,
+  } else raw.push({name:'Local reported complaint intensity',nominal:0.18,reliability:0,score:null,
     description:bangalore?'Location-specific complaint records unavailable; city counts are regional context only.':'No publishable complaint aggregate in this cell; not zero crime.'});
-  raw.push({name:'Street lighting and walkability',nominal:0.05,reliability:0,score:null,description:'No verified route-level lighting or walkability observations; not scored.'});
-  raw.push({name:'Crowd and live safety events',nominal:0.05,reliability:0,score:null,description:'No representative crowd or recent incident coverage; not scored.'});
-  raw.push({name:'Time of day',nominal:0,reliability:0,score:null,
-    description:claimedHour+' ('+period+'). '+(cell?'The local complaint factor uses this time bin.':'No validated local time-bin risk measurements; darkness alone is not assigned an arbitrary penalty.')});
+  raw.push(...getPublicInfrastructureFactors(lat,lng,time,bangalore,period));
+  raw.push({name:'Live safety observations',nominal:0,reliability:0,score:null,evidenceStatus:'unavailable',description:'No representative current incident or live crowd measurements; not scored.'});
+  raw.push({name:'Time of day',nominal:0,reliability:0,score:null,evidenceStatus:'context',
+    description:claimedHour+' ('+period+'). '+(cell?'The historical complaint factor uses this published clock-time bin.':'No validated local time-bin crime measurements for Bengaluru.')});
   // Require at least one genuinely nearby mapped facility before issuing any route index.
   if(raw[0].score===null&&raw[1].score===null) return null;
   const observed=raw.filter(x=>x.score!==null).reduce((n,x)=>n+x.nominal,0);
-  const factors:ISafetyFactor[]=raw.map(x=>{const weight=x.score!==null?x.nominal/observed:0;return {name:x.name,score:x.score,weight,contribution:x.score!==null?x.score*weight:0,description:x.description};});
+  const factors:ISafetyFactor[]=raw.map(x=>{const weight=x.score!==null?x.nominal/observed:0;return {name:x.name,score:x.score,weight,contribution:x.score!==null?x.score*weight:0,description:x.description,evidenceStatus:x.evidenceStatus??(x.score===null?'unavailable':'scored')};});
   const confidence=Math.round(clamp(raw.reduce((n,x)=>n+(x.score!==null?x.nominal*x.reliability:0),0)*100,0,55));
   return {safetyScore:Math.round(factors.reduce((n,x)=>n+x.contribution,0)),riskLevel:'unknown',confidenceScore:confidence,dataStatus:'LIMITED_DATA',
     explainableAnalysis:['Partial public-evidence index for '+region+'; not a calibrated probability of safety.',...factors.map(x=>x.description)],factors,timestamp:new Date()};

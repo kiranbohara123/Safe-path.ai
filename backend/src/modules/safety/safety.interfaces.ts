@@ -2,6 +2,7 @@ export type DataStatus = 'SUFFICIENT_DATA' | 'LIMITED_DATA' | 'UNAVAILABLE';
 import { NightSafetyContext } from './night-safety.interfaces';
 
 export interface ISafetyFactor {
+  evidenceStatus?: 'scored' | 'context' | 'unavailable';
   name: string;
   weight: number;      // 0.0 to 1.0, sum of all weights should ideally be 1.0
   score: number | null; // The raw score for this factor (0-100) or null

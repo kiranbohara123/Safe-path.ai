@@ -36,12 +36,10 @@ const SegmentCard = ({ title, segment, icon: Icon }: { title: string, segment?: 
       </div>
 
       {segment.factors && segment.factors.length > 0 && (
-        <div className="pt-1">
-          {segment.factors.filter(f=>typeof f.score==='number').slice(0, 3).map((factor, idx) => (
-            <p key={idx} className="text-[10px] text-slate-300 break-words leading-tight mb-0.5">
-              • {factor.name}
-            </p>
-          ))}
+        <div className="pt-1 text-[10px] text-slate-300">
+          <p className="font-semibold">{segment.factors.filter(f=>typeof f.score==='number').length} scored factors</p>
+          <p>{segment.factors.filter(f=>f.evidenceStatus==='context').length} context observations</p>
+          {segment.factors.filter(f=>typeof f.score==='number'&&/mapped|transport/i.test(f.name)).slice(0,2).map(f=><p key={f.name} className="mt-1 break-words">{f.name}</p>)}
         </div>
       )}
     </div>
@@ -81,7 +79,17 @@ export const AiExplanationDrawer: React.FC<AiExplanationDrawerProps> = ({ route 
         ))}
       </div>
 
-      {jc?.currentRoad?.factors?.length ? <details className="text-xs text-slate-300"><summary className="cursor-pointer font-semibold">Evidence sources and limitations</summary>{jc.currentRoad.factors.map((factor,i)=><p key={i} className="mt-2"><strong>{factor.name}:</strong> {factor.description}</p>)}</details> : null}
+      {jc?.currentRoad?.factors?.length ? <details className="text-xs text-slate-300">
+        <summary className="cursor-pointer font-semibold text-indigo-200">Evidence sources and limitations</summary>
+        <p className="my-2 text-slate-300">Scored factors contribute to the partial index. Context observations are real evidence but not validated risk predictors. Unavailable evidence is never inferred from missing records.</p>
+        {([['Current Road',jc.currentRoad],['Upcoming Segment',jc.upcomingRoad],['Remaining Route',jc.remainingRoute]] as const).map(([title,seg])=>seg?.factors?.length?<details key={title} open={title==='Current Road'} className="mt-2 rounded-lg border border-slate-700 p-2">
+          <summary className="cursor-pointer font-semibold text-slate-100">{title} evidence</summary>
+          {seg.factors.map((factor,i)=><div key={i} className="mt-2 border-b border-slate-700/60 pb-2">
+            <div className="flex flex-wrap gap-1 items-baseline"><strong className="text-slate-100">{factor.name}</strong><span className={typeof factor.score==='number'?'text-sky-200':factor.evidenceStatus==='context'?'text-indigo-200':'text-slate-400'}>{typeof factor.score==='number'?factor.score+'/100 · '+Math.round(factor.weight*100)+'% weight':factor.evidenceStatus==='context'?'Context only':'Unavailable'}</span></div>
+            <p className="mt-1">{factor.description}</p>
+          </div>)}
+        </details>:null)}
+      </details> : null}
       {jc && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <SegmentCard title="Current Road" segment={jc.currentRoad} icon={Navigation} />
