@@ -18,14 +18,6 @@ globalSocket.on('connect', () => {
   console.log('Connected to SafePath Backend via WebSockets');
 });
 
-// Web Speech API Types
-declare global {
-  interface Window {
-    SpeechRecognition: any;
-    webkitSpeechRecognition: any;
-  }
-}
-
 interface SafetyContextType {
   isSOSActive: boolean;
   isGuardianModeActive: boolean;
@@ -57,9 +49,6 @@ interface SafetyContextType {
 }
 
 const SafetyContext = createContext<SafetyContextType | undefined>(undefined);
-
-// Track if recognition is already running to avoid StrictMode conflicts
-let isRecognitionRunning = false;
 
 export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
@@ -114,7 +103,6 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const { showToast } = useToast();
 
   const socketRef = useRef<Socket | null>(null);
-  const recognitionRef = useRef<any>(null);
   const dashcamRef = useRef<MediaRecorder | null>(null);
   
   // Ref for userLocation to prevent stale closures inside useEffect listeners
@@ -331,9 +319,8 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setIsGuardianModeActive((prev) => !prev);
   };
 
-  // Setup WebSockets & Speech Recognition & Hardware Triggers
+  // Setup WebSockets & Hardware Triggers. Voice SOS is opt-in on the SOS page.
   useEffect(() => {
-    let isMounted = true;
     
     // 1. WebSocket Setup
     const token = localStorage.getItem('safepath_token');
@@ -367,133 +354,12 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
     window.addEventListener('devicemotion', handleDeviceMotion);
 
-    // 3. Speech Recognition & Audio Threat Detection Setup
-    let voiceStream: MediaStream | undefined;
-    let voiceAudio: AudioContext | undefined;
-    const setupVoiceSOS = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        
-        if (!isMounted) {stream.getTracks().forEach(t=>t.stop()); return;}
-        voiceStream = stream;
-        console.log('Microphone access granted for Voice SOS & Threat Detection.');
-
-        // --- Audio Threat Detection (Phase 2) ---
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        voiceAudio = audioContext;
-        const microphone = audioContext.createMediaStreamSource(stream);
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 256;
-        microphone.connect(analyser);
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        
-        let lastAudioTriggerTime = 0;
-        const checkAudioLevels = () => {
-          if (!isMounted) return;
-          analyser.getByteFrequencyData(dataArray);
-          
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) {
-            sum += dataArray[i];
-          }
-          const average = sum / dataArray.length;
-
-          // Only trigger if average > 180 AND the siren isn't currently playing!
-          if (average > 180 && !oscRef.current) { 
-            const now = Date.now();
-            if (now - lastAudioTriggerTime > 10000) { // 10s cooldown
-               console.log('🔊 Loud noise threat detected! Triggering SOS.');
-               triggerSOS();
-               lastAudioTriggerTime = now;
-            }
-          }
-          requestAnimationFrame(checkAudioLevels);
-        };
-        checkAudioLevels();
-        // ----------------------------------------
-
-        // --- Original Web Speech API Voice SOS ---
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRecognition) {
-          const recognition = new SpeechRecognition();
-          recognition.continuous = true;
-          recognition.interimResults = false;
-          recognition.lang = 'en-US';
-          let retryCount = 0;
-
-          recognition.onresult = (event: any) => {
-            retryCount = 0; // Reset on success
-            let transcript = '';
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-              transcript += event.results[i][0].transcript.toLowerCase() + ' ';
-            }
-            console.log('Voice heard:', transcript);
-            
-            const triggers = ['safepath help', 'safe path help', 'help me', 'emergency', 'sos'];
-            if (triggers.some(phrase => transcript.includes(phrase))) {
-              console.log('🗣️ Voice command Triggered SOS!');
-              triggerSOS();
-            }
-          };
-
-          recognition.onerror = (event: any) => {
-            if (event.error !== 'aborted') {
-              console.warn('Speech recognition error:', event.error);
-            }
-            if (event.error === 'network') {
-              retryCount++;
-              console.warn(`Voice SOS: Transient network error with Speech API (Attempt ${retryCount}). Will attempt to reconnect with backoff...`);
-            } else if (event.error === 'not-allowed' || event.error === 'audio-capture') {
-              // Stop retrying if permission denied or no audio capture device
-              retryCount = 10;
-            }
-          };
-
-          recognition.onend = () => {
-            try {
-              if (isMounted) {
-                // Exponential backoff to prevent rapid retry loops (max 30 seconds delay)
-                const baseDelay = 1500;
-                const delay = Math.min(baseDelay * Math.pow(2, Math.max(0, retryCount - 1)), 30000);
-                
-                setTimeout(() => {
-                  if (isMounted) {
-                    try {
-                      recognition.start();
-                    } catch (e) {
-                      console.warn('Speech recognition restart failed', e);
-                    }
-                  }
-                }, delay);
-              }
-            } catch (e) {}
-          };
-
-          recognitionRef.current = recognition;
-          recognition.start();
-          console.log('Voice SOS is now actively listening.');
-        }
-      } catch (err) {
-        console.error('Microphone permission denied or not available:', err);
-      }
-    };
-
-    if(localStorage.getItem('safepath_voice_opt_in')==='true') setupVoiceSOS();
-
     return () => {
-      isMounted = false;
-      voiceStream?.getTracks().forEach(t=>t.stop());
-      void voiceAudio?.close();
       stopSirenSound();
       window.removeEventListener('devicemotion', handleDeviceMotion);
       
       if (globalSocket.connected) {
         globalSocket.disconnect();
-      }
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch (e) {}
       }
     };
   }, []);

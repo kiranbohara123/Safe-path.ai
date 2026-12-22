@@ -26,7 +26,7 @@ export const SettingsPage: React.FC = () => {
           App Settings & Privacy Control
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">
-          Customize voice activation thresholds, battery conservation, and location privacy telemetry.
+          Customize battery conservation and location privacy telemetry. Voice SOS is controlled on the SOS page.
         </p>
       </div>
 

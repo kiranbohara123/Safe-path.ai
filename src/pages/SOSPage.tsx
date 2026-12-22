@@ -3,17 +3,16 @@ import {
   AlertTriangle, 
   PhoneCall, 
   Volume2, 
-  Mic, 
   Smartphone, 
   Phone
 } from 'lucide-react';
 import { useSafety } from '../context/SafetyContext';
+import { VoiceSosDemo } from '../components/VoiceSosDemo';
 
 export const SOSPage: React.FC = () => {
   const { triggerSOS, triggerFakeCall, toggleSiren, isAudioSirenPlaying } = useSafety();
 
   const [holdProgress, setHoldProgress] = useState(0);
-  const [isVoiceSosActive, setIsVoiceSosActive] = useState(true);
   const [isShakeSosActive, setIsShakeSosActive] = useState(true);
 
   // Hold-to-SOS 3-second timer simulation
@@ -125,25 +124,8 @@ export const SOSPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Tool 3: Voice SOS Trigger */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
-            <Mic className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Voice Keyword SOS</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Saying "HELP SAFEPATH" automatically fires the SOS broadcast even if your phone is inside your purse.
-          </p>
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Listen Active</span>
-            <input
-              type="checkbox"
-              checked={isVoiceSosActive}
-              onChange={() => setIsVoiceSosActive(!isVoiceSosActive)}
-              className="w-5 h-5 accent-[#6C4CF1]"
-            />
-          </div>
-        </div>
+        {/* Tool 3: Voice SOS simulation */}
+        <VoiceSosDemo />
 
         {/* Tool 4: Shake Detection */}
         <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-3">

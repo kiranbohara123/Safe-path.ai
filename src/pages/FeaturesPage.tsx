@@ -26,7 +26,7 @@ export const FeaturesPage: React.FC = () => {
     { title: 'Live 5G Guardian Tracking', desc: 'Encrypted live link sharing with battery level monitoring and ETA telemetry.', icon: Users },
     { title: 'Multi-Tool Emergency SOS', desc: 'Hold-to-trigger countdown safeguard preventing accidental emergency alarms.', icon: AlertTriangle },
     { title: 'Discreet Fake Call Generator', desc: 'Simulates incoming phone calls from family or police to exit uncomfortable situations.', icon: PhoneCall },
-    { title: 'Voice Keyword SOS ("HELP SAFEPATH")', desc: 'Hands-free emergency activation listening keyword.', icon: Mic },
+    { title: 'Voice Keyword SOS ("HELP SAFEPATH")', desc: 'Opt-in speech recognition and safe simulated SOS activation for the exam.', icon: Mic },
     { title: 'Shake-to-SOS Sensor', desc: 'Vigorously shaking device 3 times triggers immediate guardian broadcast.', icon: Smartphone },
     { title: 'Web Audio Alarm Siren', desc: 'Synthesizes loud high-frequency distress siren through device speakers.', icon: AlertTriangle },
     { title: 'Community Hazard Reports', desc: 'Crowdsourced reports of broken lights, harassment, and dark alleyways.', icon: Users },

@@ -1,0 +1,70 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+
+(async () => {
+  const base = process.argv[2] || 'http://127.0.0.1:5173';
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    headless: true
+  });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(15000);
+  const emergencyRequests = [];
+  await page.route('**/api/v1/sos**', async route => {
+    emergencyRequests.push(route.request().url());
+    await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.__voiceTest = { starts: 0, aborts: 0, current: null };
+    class MockRecognition {
+      start() {
+        window.__voiceTest.starts++;
+        window.__voiceTest.current = this;
+        queueMicrotask(() => this.onstart?.());
+      }
+      abort() { window.__voiceTest.aborts++; }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: MockRecognition });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: MockRecognition });
+  });
+  try {
+    await page.goto(base + '/sos', { waitUntil: 'domcontentloaded' });
+    const card = page.locator('div').filter({ has: page.getByRole('heading', { name: 'Voice Keyword SOS', exact: true }) })
+      .filter({ has: page.getByRole('button', { name: 'Start listening', exact: true }) });
+    await page.getByRole('heading', { name: 'Voice Keyword SOS', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTest.starts), 0);
+    const status = page.getByRole('status').filter({ hasText: /Microphone off|Listening|Waiting|Speech recognition|permission|SOS activated|Could not/ });
+    const start = () => page.getByRole('button', { name: 'Start listening', exact: true }).click();
+    const emit = (transcript, isFinal = true) => page.evaluate(({ transcript, isFinal }) => {
+      window.__voiceTest.current.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript }], { isFinal })] });
+    }, { transcript, isFinal });
+    await start();
+    await page.getByText('Listening. Say', { exact: false }).waitFor();
+    await emit('help me');
+    await emit('help safepath', false);
+    assert.match(await status.innerText(), /Listening/);
+    await emit('HELP SAFE PATH!');
+    await page.getByText('Voice keyword detected. Simulated SOS activated; no alert was sent.', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTest.aborts), 1);
+    await start();
+    await page.getByRole('button', { name: 'Stop listening', exact: true }).click();
+    await page.getByText('Listening stopped. Microphone off.', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTest.aborts), 2);
+    await start();
+    await page.evaluate(() => window.__voiceTest.current.onerror?.({ error: 'not-allowed' }));
+    await page.getByText('Microphone or speech recognition permission was denied.', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Test sample keyword (no microphone)', exact: true }).click();
+    await page.getByText('Sample keyword matched. Simulated SOS activated; no microphone or alert was used.', { exact: true }).waitFor();
+    await start();
+    await page.evaluate(() => window.__voiceTest.current.onend?.());
+    await page.getByText('Listening ended. Start again to retry.', { exact: true }).waitFor();
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+      Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+    });
+    await start();
+    await page.getByText('Speech recognition is unavailable in this browser.', { exact: false }).waitFor();
+    assert.equal(emergencyRequests.length, 0);
+    console.log('PASS: no auto-start, final keyword, unrelated/interim ignored, abort, denial, sample fallback, end and unsupported; no emergency requests.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

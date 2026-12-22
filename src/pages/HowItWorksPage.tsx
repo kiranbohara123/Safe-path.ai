@@ -41,7 +41,7 @@ export const HowItWorksPage: React.FC = () => {
           {
             step: '04',
             title: 'Instant 5G Guardian Broadcast',
-            desc: 'If an emergency occurs, hold-to-SOS or voice activation instantly broadcasts your encrypted coordinates to guardians and police.',
+            desc: 'Explore hold-to-SOS and opt-in voice keyword detection. The voice demonstration is simulated and does not notify guardians or emergency services.',
             icon: MapPin
           }
         ].map((s) => (
