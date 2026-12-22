@@ -15,7 +15,7 @@ export class OsrmRoutingProvider implements IRoutingProvider {
   };
 
   async getRoute(origin: [number, number], destination: [number, number], options?: RouteOptions & { waypoints?: [number, number][] }): Promise<RoutingProviderResult> {
-    const baseUrl = env.OSRM_BASE_URL || 'http://router.project-osrm.org';
+    const baseUrl = env.OSRM_BASE_URL || 'https://router.project-osrm.org';
     const profile = options?.profile === 'walking' ? 'foot' : 'foot'; // We only support walking currently
     
     // Construct waypoints

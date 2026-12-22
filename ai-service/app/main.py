@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, Body, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -11,20 +12,19 @@ from app.models.safety_model import SafetyPredictor
 from app.models.crime_model import CrimePredictor
 from app.models.route_optimizer import RouteOptimizer
 
+private = os.getenv("SAFEPATH_PRIVATE_AI") == "1"
 app = FastAPI(
+    openapi_url=None if private else "/openapi.json",
     title="SafePath AI Microservice",
     description="Machine Learning backend for predicting route safety and crime risk.",
     version="1.0.0"
 )
 
-# Allow CORS for the Node.js backend
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], # Tighten in production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if not private:
+    app.add_middleware(
+        CORSMiddleware, allow_origins=["*"], allow_credentials=True,
+        allow_methods=["*"], allow_headers=["*"],
+    )
 
 # Initialize models
 safety_predictor = SafetyPredictor()

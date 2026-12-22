@@ -1,0 +1,36 @@
+FROM node:22-bookworm-slim AS web
+WORKDIR /web
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY tsconfig*.json vite.config.ts index.html ./
+COPY src ./src
+COPY public ./public
+RUN npm run build
+
+FROM node:22-bookworm AS api
+WORKDIR /api
+COPY backend/package*.json ./
+RUN MONGOMS_DISABLE_POSTINSTALL=1 REDISMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
+COPY backend/tsconfig.json ./
+COPY backend/src ./src
+RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+
+FROM python:3.11-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
+WORKDIR /srv
+COPY deploy/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt && node --version
+COPY --from=api /api/node_modules ./node_modules
+COPY --from=api /api/dist ./dist
+COPY --from=web /web/dist ./public
+COPY ai-service/app ./ai/app
+COPY deploy/start.py ./
+ENV NODE_ENV=production PORT=10000 PYTHONDONTWRITEBYTECODE=1 \
+    ENVIRONMENTAL_PROVIDER=production SAFE_HAVEN_PROVIDER=database \
+    OSRM_BASE_URL=https://router.project-osrm.org
+RUN mkdir -p uploads/safety-evidence uploads/evidence && chown -R 10001:10001 uploads
+USER 10001:10001
+EXPOSE 10000
+CMD ["python", "-u", "start.py"]

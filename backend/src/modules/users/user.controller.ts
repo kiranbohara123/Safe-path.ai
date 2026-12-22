@@ -1,3 +1,4 @@
+import { updateProfileSchema } from './user.schema';
 import { Request, Response, NextFunction } from 'express';
 import { User } from './user.model';
 import { NotFoundError } from '../../core/errors/AppError';
@@ -20,7 +21,7 @@ export const getProfile = async (req: Request, res: Response, next: NextFunction
 
 export const updateProfile = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const updates = req.body;
+    const { body: updates } = updateProfileSchema.parse({ body: req.body });
 
     const user = await User.findByIdAndUpdate(req.user?.id, updates, {
       new: true,

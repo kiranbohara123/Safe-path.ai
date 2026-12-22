@@ -75,7 +75,7 @@ export function RideDemoPage(){
     <header>
       <div className="rd-brand"><i><ShieldCheck size={23}/></i>SafePath<span>AI</span></div>
       <div className="rd-pill"><Radio size={14}/> Presentation · Simulation</div>
-      <a href={location.protocol==='file:'?'http://127.0.0.1:5173/map':'/map'}>Live planner <ArrowUpRight size={16}/></a>
+      {location.protocol!=='file:' && <a href="/map">Live planner <ArrowUpRight size={16}/></a>}
       <button onClick={fullscreen} aria-label="Toggle fullscreen"><Maximize2 size={17}/></button>
     </header>
     <div className="rd-grid">

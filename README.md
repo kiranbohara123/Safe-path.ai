@@ -2,6 +2,10 @@
 
 SafePath AI is an academic prototype for comparing road routes and coordinating rides between a passenger and a driver. The web app includes a separate interactive presentation that runs without an account.
 
+## Render exam deployment
+
+See [the deployment guide](deploy/README.md) for the production image, secret configuration, database isolation, health checks and verification. The instructions below start the local development stack.
+
 ## Run the web app
 
 Install Docker with Compose and Node.js 22.12 or newer. Start Docker and run these commands in the project root.

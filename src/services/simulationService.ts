@@ -1,6 +1,6 @@
 import type { SimulationResponse } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const API_URL = '/api/v1';
 
 class SimulationService {
   private activeRequest: AbortController | null = null;
@@ -22,7 +22,7 @@ class SimulationService {
     // Store pending to detect actual changes (optional deduplication)
     this.pendingSimulationScenario = scenario;
 
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('safepath_token');
     const headers: Record<string, string> = {
       'Content-Type': 'application/json'
     };
@@ -63,7 +63,7 @@ class SimulationService {
   }
 
   async applySimulation(simulationId: string, fingerprint: string, baselineRouteId: string): Promise<any> {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('safepath_token');
     const headers: Record<string, string> = {
       'Content-Type': 'application/json'
     };

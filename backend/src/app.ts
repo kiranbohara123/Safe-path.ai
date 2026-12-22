@@ -1,3 +1,6 @@
+import path from 'node:path';
+import mongoose from 'mongoose';
+import { redisClient } from './config/redis';
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -39,7 +42,28 @@ export const app: Application = express();
 // ──────────────────────────────────────────────
 // Global Middlewares
 // ──────────────────────────────────────────────
-app.use(helmet());
+const hosted = env.NODE_ENV === 'production';
+if (hosted) app.set('trust proxy', 1);
+app.use(helmet({
+  contentSecurityPolicy: hosted ? {
+    directives: {
+      connectSrc: ["'self'", env.FRONTEND_URL.replace('https:', 'wss:'), 'https://nominatim.openstreetmap.org'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://images.unsplash.com', 'https://res.cloudinary.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      mediaSrc: ["'self'", 'blob:'],
+      frameAncestors: ["'none'"],
+    }
+  } : undefined
+}));
+if (hosted) app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.headers.origin && req.headers.origin !== env.FRONTEND_URL) {
+    res.status(403).json({ status: 'error', message: 'Origin denied' });
+    return;
+  }
+  next();
+});
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: '500kb' }));
@@ -50,7 +74,7 @@ app.use('/api', globalRateLimiter);
 
 // Request Logging
 app.use(
-  morgan('combined', {
+  morgan(hosted ? ':method :status :response-time ms' : 'combined', {
     stream: { write: (message) => logger.info(message.trim()) },
   })
 );
@@ -58,7 +82,18 @@ app.use(
 // ──────────────────────────────────────────────
 // Health Check
 // ──────────────────────────────────────────────
-app.get('/health', (_req: Request, res: Response) => {
+app.get('/health', async (_req: Request, res: Response) => {
+  if (hosted) {
+    let aiReady = false;
+    try {
+      const response = await fetch(new URL('/', env.AI_MICROSERVICE_URL), { signal: AbortSignal.timeout(1500) });
+      aiReady = response.ok && (await response.json() as {status?: string}).status === 'ok';
+    } catch { /* Keep connection details private. */ }
+    const ready = mongoose.connection.readyState === 1 && redisClient.isReady && aiReady;
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
+    return;
+  }
   res.status(200).json({
     status: 'ok',
     message: 'SafePath AI Backend is running',
@@ -70,7 +105,7 @@ app.get('/health', (_req: Request, res: Response) => {
 // ──────────────────────────────────────────────
 // Swagger API Documentation
 // ──────────────────────────────────────────────
-setupSwagger(app);
+if (!hosted) setupSwagger(app);
 
 // ──────────────────────────────────────────────
 // API v1 Routes
@@ -96,7 +131,17 @@ app.use('/api/v1/safety', safetyRoutes);
 app.use('/api/v1/safety-intelligence', safetyIntelligenceRoutes);
 app.use('/api/v1/safety-profile', safetyProfileRoutes);
 
-// ──────────────────────────────────────────────
+if (hosted) {
+  const web = path.resolve(__dirname, '../public');
+  app.use('/assets', express.static(path.join(web, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(web, { index: false }));
+  app.get(/^(?!\/(?:api|api-docs|socket\.io|assets)(?:\/|$)).*/, (req, res, next) => {
+    if (!req.accepts('html') || path.extname(req.path)) return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(web, 'index.html'));
+  });
+}
+
 // 404 Handler
 // ──────────────────────────────────────────────
 app.use('*', (req: Request, _res: Response) => {

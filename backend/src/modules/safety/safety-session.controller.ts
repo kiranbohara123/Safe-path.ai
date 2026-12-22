@@ -255,6 +255,9 @@ export const driverAcknowledge = async (req: Request, res: Response, next: NextF
       return res.status(404).json({ status: 'error', message: 'Session not found' });
     }
 
+    if (session.driverId?.toString() !== driverId || !req.user?.isVerified || !req.user?.isDriver) {
+      return res.status(403).json({ status: 'error', message: 'Assigned verified driver required' });
+    }
     session.driverAcknowledgedAt = new Date();
     await session.save();
 

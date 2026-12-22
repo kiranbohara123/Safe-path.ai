@@ -16,10 +16,10 @@ export const logger = winston.createLogger({
   format: winston.format.combine(...formats),
   transports: [
     new winston.transports.Console(),
-    new winston.transports.File({
+    ...(env.NODE_ENV === 'production' ? [] : [new winston.transports.File({
       filename: 'logs/error.log',
       level: 'error',
     }),
-    new winston.transports.File({ filename: 'logs/all.log' }),
+    new winston.transports.File({ filename: 'logs/all.log' })]),
   ],
 });

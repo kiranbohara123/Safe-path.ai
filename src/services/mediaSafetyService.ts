@@ -152,9 +152,8 @@ export class MediaSafetyService {
     this.sequenceNumber++;
 
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
       const response = await fetch(
-        `${apiBase}/api/v1/safety/session/${this.sessionId}/media-chunk`,
+        `/api/v1/safety/session/${this.sessionId}/media-chunk`,
         {
           method: 'POST',
           headers: {

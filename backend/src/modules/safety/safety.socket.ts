@@ -390,7 +390,7 @@ export const setupSafetySockets = (io: Server) => {
       try {
         const { sessionId } = data;
         const session = await SafetySession.findById(sessionId);
-        if (!session) return;
+        if (!session || session.driverId?.toString() !== user.id || !user.isDriver || !user.isVerified) return;
 
         session.driverAcknowledgedAt = new Date();
         await session.save();

@@ -6,7 +6,8 @@ import { MOCK_SAFE_PLACES } from '../data/mockSafePlaces';
 import { io, Socket } from 'socket.io-client';
 import { useToast } from './ToastContext';
 
-export const globalSocket = io('/', {
+export const globalSocket = io({
+  path: '/socket.io',
   transports: ['websocket'],
   autoConnect: false, // Don't connect until the component mounts and reads the JWT token
   auth: {
@@ -254,7 +255,7 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!token) return;
 
     try {
-      await fetch('http://127.0.0.1:5000/api/v1/sos', {
+      await fetch('/api/v1/sos', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

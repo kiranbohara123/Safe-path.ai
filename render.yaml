@@ -1,0 +1,24 @@
+# Alternative to creating the same service directly in the dashboard.
+# Supply the existing Singapore data services when prompted.
+services:
+  - type: web
+    name: safepath-ai-exam
+    runtime: docker
+    branch: main
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: OBSERVATION_FINGERPRINT_SECRET
+        generateValue: true

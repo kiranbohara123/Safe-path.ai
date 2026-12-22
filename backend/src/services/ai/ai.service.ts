@@ -17,7 +17,7 @@ export class AiServiceClient implements IAiClient {
   private readonly timeoutMs: number;
 
   constructor() {
-    this.baseUrl = env.AI_MICROSERVICE_URL || 'http://localhost:8000/api/v1';
+    this.baseUrl = env.AI_MICROSERVICE_URL;
     this.timeoutMs = env.AI_SERVICE_TIMEOUT || 3000; // Fast timeout for responsiveness
   }
 

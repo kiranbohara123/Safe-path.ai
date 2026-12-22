@@ -15,11 +15,13 @@ const server = http.createServer(app);
 // Setup Socket.IO
 export const io = new Server(server, {
   cors: {
-    origin: (origin, callback) => {
-      callback(null, true);
-    },
+    origin: env.NODE_ENV === 'production' ? env.FRONTEND_URL : true,
     methods: ['GET', 'POST'],
     credentials: true,
+  },
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+    callback(null, env.NODE_ENV !== 'production' || !origin || origin === env.FRONTEND_URL);
   },
 });
 
@@ -40,13 +42,15 @@ const startServer = async () => {
   // Connect to Redis
   await connectRedis();
 
-  server.listen(env.PORT, () => {
+  server.listen(Number(env.PORT), '0.0.0.0', () => {
     logger.info(`Server is running in ${env.NODE_ENV} mode on port ${env.PORT}`);
-    logger.info(`API Documentation available at http://localhost:${env.PORT}/api-docs`);
   });
 };
 
-startServer();
+startServer().catch(error => {
+  logger.error(error.message);
+  process.exit(1);
+});
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err: Error) => {
@@ -57,8 +61,6 @@ process.on('unhandledRejection', (err: Error) => {
 });
 
 process.on('SIGTERM', () => {
-  logger.info('👋 SIGTERM RECEIVED. Shutting down gracefully');
-  server.close(() => {
-    logger.info('💥 Process terminated!');
-  });
+  io.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 9000).unref();
 });

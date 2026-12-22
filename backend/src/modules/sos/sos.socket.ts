@@ -1,3 +1,4 @@
+import { isObjectIdOrHexString } from 'mongoose';
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env';
@@ -36,13 +37,12 @@ export const setupSosSockets = (io: Server) => {
     // Join personal room for private alerts
     socket.join(`user:${user.id}`);
 
-    // If the connected user is a Guardian, they should join the broadcast rooms 
-    // of the users they are guarding. We'll handle this by letting the client emit a join event.
-    socket.on('sos:join_guardian_room', (data) => {
-      const { wardUserId } = data;
-      const roomName = `guardian_room:${wardUserId}`;
-      socket.join(roomName);
-      logger.info(`User ${user.id} joined ${roomName}`);
+    const isGuardian = async (ward: unknown) => Boolean(user.isVerified && isObjectIdOrHexString(ward) &&
+      await Guardian.exists({user: ward, email: user.email, isTracking: true}));
+    socket.on('sos:join_guardian_room', async (data) => {
+      try {
+        if (await isGuardian(data?.wardUserId)) await socket.join('guardian_room:' + data.wardUserId);
+      } catch { logger.error('Could not verify guardian membership'); }
     });
 
     socket.on('sos:trigger', async (data) => {
@@ -67,7 +67,7 @@ export const setupSosSockets = (io: Server) => {
           ]
         });
 
-        logger.warn(`SOS TRIGGERED by ${user.id} at [${longitude}, ${latitude}]`);
+        logger.warn('Emergency event recorded');
 
         // Emit to all guardians watching this user
         const guardianRoom = `guardian_room:${user.id}`;
@@ -93,13 +93,15 @@ export const setupSosSockets = (io: Server) => {
       try {
         const { sosId, latitude, longitude } = data;
         
-        await SosEvent.findByIdAndUpdate(sosId, {
+        if (!isObjectIdOrHexString(sosId)) return;
+        const updated = await SosEvent.findOneAndUpdate({ _id: sosId, user: user.id }, {
           location: {
             type: 'Point',
             coordinates: [longitude, latitude],
           }
         });
 
+        if (!updated) return;
         // Push location event to timeline if significant change? 
         // We'll skip pushing every single coordinate to the timeline to avoid massive array growth,
         // and just broadcast it to the guardians.
@@ -118,10 +120,12 @@ export const setupSosSockets = (io: Server) => {
       try {
         const { sosId } = data;
         // The guardian is acknowledging the SOS
-        const sos = await SosEvent.findById(sosId).populate('user');
+        if (!isObjectIdOrHexString(sosId)) return;
+        const sos = await SosEvent.findById(sosId);
         if (sos) {
           const wardId = typeof sos.user === 'object' && '_id' in sos.user ? sos.user._id : sos.user;
           
+          if (!await isGuardian(wardId)) return;
           // Send reassurance back to the user who triggered it
           io.to(`user:${wardId}`).emit('sos:acknowledged_by_guardian', {
             guardianName: `${user.firstName} ${user.lastName}`,
@@ -144,7 +148,7 @@ export const setupSosSockets = (io: Server) => {
     socket.on('sos:duress', async (data) => {
       try {
         const { latitude, longitude } = data;
-        logger.error(`🚨 DURESS PIN ENTERED BY ${user.id} AT [${longitude}, ${latitude}]`);
+        logger.warn('Emergency event recorded');
         
         // Broadcast SILENT emergency to guardians and police
         io.to(`guardian_room:${user.id}`).emit('sos:duress_alert', {

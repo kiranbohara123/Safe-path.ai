@@ -1,7 +1,6 @@
 import { Server, Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
-import { env } from '../../config/env';
-import { User } from '../users/user.model';
+import { isObjectIdOrHexString } from 'mongoose';
+import { Guardian } from '../guardians/guardian.model';
 import { Trip } from './trip.model';
 import { logger } from '../../core/logger';
 
@@ -13,16 +12,26 @@ export const setupTripSockets = (io: Server) => {
   io.on('connection', (socket: Socket) => {
     // Expected that socket.data.user is populated by global middleware
 
-    socket.on('trip:join_room', (data) => {
-      const { tripId } = data;
-      // User can join their own trip room, or a guardian can join to track
-      socket.join(`trip:${tripId}`);
-      logger.info(`User ${socket.data?.user?.id} joined trip room: ${tripId}`);
+    const user = socket.data.user;
+    socket.on('trip:join_room', async (data) => {
+      if (!isObjectIdOrHexString(data?.tripId)) return;
+      try {
+        const trip = await Trip.findById(data.tripId).select('user');
+        if (!trip) return;
+        if (String(trip.user) !== user.id &&
+            !(user.isVerified && await Guardian.exists({user: trip.user, email: user.email, isTracking: true}))) return;
+        await socket.join('trip:' + trip.id);
+      } catch { logger.error('Could not verify trip membership'); }
     });
 
     socket.on('trip:update_location', async (data) => {
       try {
         const { tripId, latitude, longitude } = data;
+        if (!isObjectIdOrHexString(tripId) || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+        const updated = await Trip.updateOne({ _id: tripId, user: user.id, status: 'ongoing' },
+          { $push: { routeCoordinates: [longitude, latitude] } });
+        if (!updated.matchedCount) return;
         
         // Broadcast location to anyone tracking the trip (e.g. guardians)
         socket.to(`trip:${tripId}`).emit('trip:location_update', {
@@ -32,11 +41,6 @@ export const setupTripSockets = (io: Server) => {
           timestamp: new Date(),
         });
 
-        // Optionally, save location points to the DB periodically
-        // Note: Doing this on every socket emit might be too heavy; typically you'd batch or throttle it.
-        await Trip.findByIdAndUpdate(tripId, {
-          $push: { routeCoordinates: [longitude, latitude] }
-        });
       } catch (error) {
         logger.error('Error updating trip location', error);
       }
@@ -44,7 +48,9 @@ export const setupTripSockets = (io: Server) => {
 
     socket.on('trip:status_change', async (data) => {
       try {
-        const { tripId, status } = data; // 'completed', 'cancelled'
+        const { tripId, status } = data;
+        if (!isObjectIdOrHexString(tripId) || !['completed', 'cancelled'].includes(status) ||
+            !await Trip.exists({ _id: tripId, user: user.id })) return;
         
         socket.to(`trip:${tripId}`).emit('trip:status_updated', {
           tripId,

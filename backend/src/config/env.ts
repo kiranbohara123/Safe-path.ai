@@ -10,20 +10,21 @@ const developmentSecret = () => process.env.NODE_ENV === 'production'
   ? ''
   : randomBytes(32).toString('hex');
 
+const production = process.env.NODE_ENV === 'production';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.string().default('5000'),
-  MONGODB_URI: z.string().default('mongodb://localhost:27017/safepathai'),
-  REDIS_URL: z.string().default('redis://localhost:6379'),
+  MONGODB_URI: z.string().min(1).default(production ? '' : 'mongodb://localhost:27017/safepathai'),
+  REDIS_URL: z.string().min(1).default(production ? '' : 'redis://localhost:6379'),
   JWT_SECRET: z.string().min(1).default(developmentSecret),
   JWT_REFRESH_SECRET: z.string().min(1).default(developmentSecret),
   OBSERVATION_FINGERPRINT_SECRET: z.string().min(1).default(developmentSecret),
-  FRONTEND_URL: z.string().default('http://localhost:5173'),
+  FRONTEND_URL: z.string().url().default(process.env.RENDER_EXTERNAL_URL || (production ? '' : 'http://localhost:5173')).transform(value => new URL(value).origin),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
-  AI_MICROSERVICE_URL: z.string().url().default('http://localhost:8000/api/v1'),
+  AI_MICROSERVICE_URL: z.string().url().default(production ? '' : 'http://localhost:8000/api/v1'),
   AI_SERVICE_TIMEOUT: z.string().regex(/^\d+$/).transform(Number).default('3000'),
   ROUTING_PROVIDER: z.enum(['osrm']).default('osrm'),
   OSRM_BASE_URL: z.string().url().optional(),
@@ -53,6 +54,19 @@ const envSchema = z.object({
   CELL_STALENESS_HOURS: z.string().regex(/^\d+$/).transform(Number).default('1'),
 }).superRefine((data, ctx) => {
   if (data.NODE_ENV === 'production') {
+    const secrets = [data.JWT_SECRET, data.JWT_REFRESH_SECRET, data.OBSERVATION_FINGERPRINT_SECRET];
+    if (secrets.some(value => value.length < 32) || new Set(secrets).size !== secrets.length) {
+      ctx.addIssue({code: 'custom', message: 'Three independent secrets of at least 32 characters are required.'});
+    }
+    if (!data.FRONTEND_URL.startsWith('https://') || !data.OSRM_BASE_URL?.startsWith('https://')) {
+      ctx.addIssue({code: 'custom', message: 'Public origin and routing provider must use HTTPS.'});
+    }
+    if (!/^rediss?:\/\//.test(data.REDIS_URL)) {
+      ctx.addIssue({code: 'custom', message: 'Set a Redis connection URL.'});
+    }
+    if (process.env.RENDER === 'true' && !/^mongodb\+srv:\/\//.test(data.MONGODB_URI)) {
+      ctx.addIssue({code: 'custom', message: 'Render requires the Atlas SRV connection string.'});
+    }
     // ── Prevent mock providers in production ──────────────────────────
     if (data.ENVIRONMENTAL_PROVIDER === 'mock') {
       ctx.addIssue({

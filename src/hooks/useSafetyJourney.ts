@@ -160,8 +160,7 @@ export function useSafetyJourney() {
     if (!token) return;
 
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
-      const response = await fetch(`${apiBase}/api/v1/safety/session/start`, {
+      const response = await fetch(`/api/v1/safety/session/start`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -217,8 +216,7 @@ export function useSafetyJourney() {
     const token = localStorage.getItem('safepath_token');
     if (token && journeyState.sessionId) {
       try {
-        const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
-        await fetch(`${apiBase}/api/v1/safety/session/${journeyState.sessionId}/route`, {
+        await fetch(`/api/v1/safety/session/${journeyState.sessionId}/route`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -282,8 +280,7 @@ export function useSafetyJourney() {
     const token = localStorage.getItem('safepath_token');
     if (token && journeyState.sessionId) {
       try {
-        const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
-        await fetch(`${apiBase}/api/v1/safety/session/${journeyState.sessionId}/end`, {
+        await fetch(`/api/v1/safety/session/${journeyState.sessionId}/end`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

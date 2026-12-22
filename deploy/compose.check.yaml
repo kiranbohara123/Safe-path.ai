@@ -1,0 +1,24 @@
+# Isolated smoke test. No shared database, host mounts or published database ports.
+name: safepath-render-check
+services:
+  db:
+    image: mongo:6
+    tmpfs:
+      - /data/db
+      - /data/configdb
+  cache:
+    image: redis:7-alpine
+    tmpfs:
+      - /data
+  web:
+    image: safepath-exam:production
+    depends_on: [db, cache]
+    ports:
+      - "127.0.0.1:18137:10000"
+    environment:
+      FRONTEND_URL: https://exam.invalid
+      MONGODB_URI: mongodb://db:27017
+      REDIS_URL: redis://cache:6379
+      JWT_SECRET: ${CHECK_ACCESS:?Set an ephemeral test secret}
+      JWT_REFRESH_SECRET: ${CHECK_REFRESH:?Set an ephemeral test secret}
+      OBSERVATION_FINGERPRINT_SECRET: ${CHECK_FINGERPRINT:?Set an ephemeral test secret}

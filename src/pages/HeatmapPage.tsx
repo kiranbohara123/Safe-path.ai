@@ -32,13 +32,13 @@ export const HeatmapPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-400 text-[10px] font-outfit font-extrabold uppercase tracking-widest border border-rose-500/20 mb-3 shadow-[0_0_15px_rgba(244,63,94,0.15)]">
             <Flame className="w-3.5 h-3.5 animate-pulse" />
-            <span>Citywide Risk Telemetry</span>
+            <span>Safety map · Sample overlays</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-outfit font-extrabold text-white tracking-tight">
             Safety <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Heatmap Engine</span>
           </h1>
           <p className="text-slate-400 text-sm mt-2 font-mono max-w-xl">
-            Visualizing neural crime risk, streetlighting coverage, and verified community hazard spots in real-time.
+            Lighting, CCTV and example incidents are illustrative. Live crime intensity is unavailable.
           </p>
         </div>
 
