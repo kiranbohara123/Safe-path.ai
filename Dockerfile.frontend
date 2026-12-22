@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm install
 
 COPY src ./src
+COPY backend/src/modules/safety/data/bengaluru-osm-facilities.json backend/src/modules/safety/data/manhattan-public-facilities.json ./backend/src/modules/safety/data/
 COPY public ./public
 COPY index.html vite.config.ts tsconfig*.json ./
 

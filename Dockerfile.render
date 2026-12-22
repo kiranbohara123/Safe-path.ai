@@ -4,6 +4,8 @@ COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig*.json vite.config.ts index.html ./
 COPY src ./src
+# Share the public facility snapshots used by the safety engine with the map.
+COPY backend/src/modules/safety/data/bengaluru-osm-facilities.json backend/src/modules/safety/data/manhattan-public-facilities.json ./backend/src/modules/safety/data/
 COPY public ./public
 RUN npm run build
 

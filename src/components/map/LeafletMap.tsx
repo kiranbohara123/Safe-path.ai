@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Polyline, Marker, Popup, Circle, useMap } from
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { RouteOption, SafePlace, IncidentReport, Guardian } from '../../types';
+import { getRouteFacilities, FACILITY_RADIUS_METERS } from '../../data/routeFacilities';
 import { useTheme } from '../../context/ThemeContext';
 import { HeatmapLayer } from './HeatmapLayer';
 import { CrimeHeatmapLayer } from './CrimeHeatmapLayer';
@@ -155,6 +156,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const [tileLoaded, setTileLoaded] = React.useState(false);
   const [riskVisible, setRiskVisible] = React.useState(true);
   const activeRoute = routes.find(r => r.id === selectedRouteId) ?? routes[0];
+  const listedFacilities = React.useMemo(() => showRouteLegend && !sampleData ? getRouteFacilities(activeRoute?.coordinates) : [], [showRouteLegend, sampleData, activeRoute?.coordinates]);
   const activeHoverId = externalHoveredRouteId !== undefined ? externalHoveredRouteId : internalHoveredRouteId;
 
   // The prototype uses standard OSM raster tiles for ordinary interactive
@@ -303,6 +305,22 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
           );
         })}
 
+        {/* Real public facility listings near the selected confirmed route. */}
+        {places && listedFacilities.map(place => (
+          <Marker key={place.id} position={place.coordinates}
+            icon={place.kind === 'police' ? createPoliceIcon() : createHospitalIcon()}
+            title={place.name} alt={`Listed ${place.kind}: ${place.name}`}>
+            <Popup>
+              <div className="p-1 space-y-1 text-slate-50">
+                <h4 className="font-bold text-xs text-white">{place.name}</h4>
+                <p className="text-[11px] text-slate-300">{place.kind === 'police' ? 'Police facility' : 'Hospital'} · {place.distanceMeters} m straight-line from route</p>
+                <p className="text-[11px] text-slate-300">Public listing; opening hours and availability not verified.</p>
+                <a href={place.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-sky-300">{place.source}</a>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
         {/* Illustrative risk areas are intentionally restricted to sample mode. */}
         {sampleData && riskVisible && incidents.map(inc => (
           <Circle key={'sample-risk-' + inc.id} center={inc.coordinates} radius={inc.severity === 'critical' ? 180 : 105}
@@ -414,10 +432,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
             {tilesUnavailable && !tileLoaded && <p className="safepath-map-footnote map-warning"><ShieldAlert size={13}/> Base map unavailable. Route geometry is still shown.</p>}
           </div>
           <div className="safepath-map-legend">
-            <div className="sp-presets"><button onClick={()=>setFit(f=>f+1)}>Fit route</button><button onClick={()=>setDark(!dark)}>{dark?'Day map':'Night map'}</button>{sampleData && <button aria-pressed={places} onClick={()=>setPlaces(!places)}>Places</button>}</div>
+            <div className="sp-presets"><button onClick={()=>setFit(f=>f+1)}>Fit route</button><button onClick={()=>setDark(!dark)}>{dark?'Day map':'Night map'}</button><button aria-pressed={places} onClick={()=>setPlaces(!places)}>{sampleData ? 'Sample places' : 'Facilities'}</button></div>
             <div className="safepath-map-legend-title"><Navigation size={16}/> ROUTE LEGEND</div>
             <div className="safepath-map-legend-row"><i style={{background:'#34d399'}}/>Safety-aware <i style={{background:'#60a5fa'}}/>Balanced <i style={{background:'#fbbf24'}}/>Fastest</div>
             <div className="safepath-map-legend-row"><MapPin size={14} color="#34d399"/>Pickup <MapPin size={14} color="#60a5fa"/>Destination {driverLocation && <><i style={{background:'#a78bfa'}}/>{driverSimulated ? 'Simulated driver' : 'Driver location'}</>}</div>
+            {!sampleData && <div className="safepath-facility-note" aria-live="polite">{listedFacilities.length ? <>
+              {places ? 'Showing' : 'Hidden:'} {listedFacilities.filter(p => p.kind === 'police').length} police and {listedFacilities.filter(p => p.kind === 'hospital').length} hospital listings within {FACILITY_RADIUS_METERS} m straight-line. Availability unknown.
+              {' Sources: '}{[...new Map(listedFacilities.map(p => [p.sourceUrl, p.source])).entries()].map(([url, source]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{source.includes('OpenStreetMap') ? 'OpenStreetMap contributors' : 'NYC DCP'} </a>)}
+            </> : 'No nearby public facility listings in available data. Coverage unknown.'}</div>}
             {sampleData && <button type="button" aria-pressed={riskVisible} onClick={() => setRiskVisible(v => !v)} className="safepath-map-risk-toggle"><ShieldAlert size={14}/>{riskVisible ? 'Hide sample risk areas' : 'Show sample risk areas'}</button>}
           </div>
         </>

@@ -71,3 +71,7 @@
 .sp-evidence{font-size:11px;color:#a9bdd1;margin:7px 0 0}
 .sp-planner .safepath-map-metrics{grid-template-columns:1fr 1fr}
 .sp-planner .safepath-map-metrics>div:last-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+
+.safepath-facility-note{color:#bcd2e5;font-size:10px;margin-top:6px;max-width:260px;line-height:1.3}
+@media(max-width:1023px){.safepath-facility-note{flex:1 1 100%;font-size:9px;margin-top:1px}}
+.safepath-facility-note a{color:#a5d5ff;text-decoration:underline}

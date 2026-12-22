@@ -1,5 +1,15 @@
 node_modules
-backend
+backend/**
+!backend/src/
+backend/src/**
+!backend/src/modules/
+backend/src/modules/**
+!backend/src/modules/safety/
+backend/src/modules/safety/**
+!backend/src/modules/safety/data/
+backend/src/modules/safety/data/**
+!backend/src/modules/safety/data/bengaluru-osm-facilities.json
+!backend/src/modules/safety/data/manhattan-public-facilities.json
 ai-service
 mobile
 frontend
