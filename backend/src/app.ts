@@ -45,6 +45,8 @@ export const app: Application = express();
 const hosted = env.NODE_ENV === 'production';
 if (hosted) app.set('trust proxy', 1);
 app.use(helmet({
+  // OSM needs an identifying Referer; strict-origin sends only the HTTPS origin, never route paths.
+  referrerPolicy: { policy: 'strict-origin' },
   contentSecurityPolicy: hosted ? {
     directives: {
       connectSrc: ["'self'", env.FRONTEND_URL.replace('https:', 'wss:'), 'https://nominatim.openstreetmap.org'],
