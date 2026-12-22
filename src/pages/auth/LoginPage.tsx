@@ -31,7 +31,7 @@ export const LoginPage: React.FC = () => {
       const user = data.data?.user;
       if (!data.accessToken || !user?.id) throw new Error('Login response is missing account details.');
       globalSocket.disconnect();
-      login({ id: String(user.id), name: [user.firstName, user.lastName].filter(Boolean).join(' '), email: user.email, token: data.accessToken, isDriver: user.isDriver === true });
+      login({ id: String(user.id), name: [user.firstName, user.lastName].filter(Boolean).join(' '), email: user.email, token: data.accessToken, isDriver: user.isDriver === true, isExamRideAccount: user.isExamRideAccount === true });
       globalSocket.auth = { token: data.accessToken };
       globalSocket.connect();
       showToast('Welcome back!', 'Signed into SAFEPATH AI', 'success');

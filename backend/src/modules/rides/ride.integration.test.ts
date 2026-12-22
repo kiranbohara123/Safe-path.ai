@@ -12,6 +12,8 @@ const accounts = {
   rider: { id: '507f1f77bcf86cd799439012', isDriver: false, isVerified: true },
   driver: { id: '507f1f77bcf86cd799439013', isDriver: true, isVerified: true, firstName: 'Test', lastName: 'Driver' },
   other: { id: '507f1f77bcf86cd799439014', isDriver: true, isVerified: true },
+  examPassenger: { id: '507f1f77bcf86cd799439015', isDriver: false, isVerified: false, firstName: 'Exam Passenger' },
+  examDriver: { id: '507f1f77bcf86cd799439016', isDriver: false, isVerified: false, firstName: 'Exam', lastName: 'Driver' },
 };
 const connectClient = (url: string, account: keyof typeof accounts) => new Promise<ClientSocket>((resolve, reject) => {
   const client = connect(url, { auth: { account }, transports: ['websocket'], forceNew: true, reconnection: false });
@@ -96,5 +98,55 @@ describe('Ride lifecycle over real Socket.IO transport and ephemeral MongoDB', (
     expect((await request(passenger,'ride:rate',{rideId:id,rating:4})).ok).toBe(true);
     expect((await request(passenger,'ride:rate',{rideId:id,rating:1})).ok).toBe(false);
     expect((await Ride.findById(id))?.status).toBe(RideStatus.COMPLETED);
+  },30000);
+
+  it('isolates the expiring exam pair, shares telemetry, and requires arrival at destination', async () => {
+    process.env.EXAM_RIDE_PASSENGER_ID = accounts.examPassenger.id;
+    process.env.EXAM_RIDE_DRIVER_ID = accounts.examDriver.id;
+    process.env.EXAM_RIDE_UNTIL = new Date(Date.now()+60_000).toISOString();
+    const address=server.address();
+    if (!address || typeof address==='string') throw Error('Test server unavailable');
+    const url='http://127.0.0.1:'+address.port;
+    const [demoRider,demoDriver]=await Promise.all([connectClient(url,'examPassenger'), connectClient(url,'examDriver')]);
+    try {
+      expect((await request(demoDriver,'ride:driver_online')).ok).toBe(true);
+      const incoming=nextEvent(demoDriver,'ride:new_request');
+      const booking=await request(demoRider,'ride:request',{
+        pickup:{lat:12.97,lng:77.59},destination:{lat:12.98,lng:77.60},
+        pickupName:'Public exam pickup',destinationName:'Public exam drop-off',routeDurationMinutes:7,
+        routeGeometry:{type:'LineString',coordinates:[[77.59,12.97],[77.60,12.98]]},
+      });
+      expect(booking.ok).toBe(true);
+      const id=booking.ride._id;
+      expect(booking.ride.simulated).toBe(true);
+      expect((await incoming).ride.pickupName).toBe('Public exam pickup');
+      // A real driver's queue and acceptance endpoints must not expose the exam passenger.
+      const normalQueue=await request(other,'ride:driver_online');
+      expect(normalQueue.pending?.some((r:any)=>r._id===id)).toBeFalsy();
+      expect((await request(other,'ride:accept',{rideId:id})).ok).toBe(false);
+      const accepted=nextEvent(demoRider,'ride:accepted');
+      expect((await request(demoDriver,'ride:accept',{rideId:id})).ok).toBe(true);
+      expect((await accepted).ride.simulated).toBe(true);
+      expect((await request(demoDriver,'ride:telemetry',{rideId:id,lat:12.97,lng:77.59,simulated:false})).ok).toBe(false);
+      const approach=nextEvent(demoRider,'ride:driver_location');
+      const location=await request(demoDriver,'ride:telemetry',{rideId:id,lat:12.973,lng:77.593,simulated:true});
+      expect(location.ride.driverLiveLocation.coordinates).toEqual([77.593,12.973]);
+      expect(await approach).toMatchObject({lat:12.973,lng:77.593,simulated:true});
+      await request(demoDriver,'ride:telemetry',{rideId:id,lat:12.97,lng:77.59,simulated:true});
+      expect((await request(demoDriver,'ride:start',{rideId:id,pickupCode:booking.pickupCode})).ok).toBe(true);
+      expect((await request(demoDriver,'ride:complete',{rideId:id})).ok).toBe(false);
+      const travel=nextEvent(demoRider,'ride:driver_location');
+      expect((await request(demoDriver,'ride:telemetry',{rideId:id,lat:12.98,lng:77.60,simulated:true})).ok).toBe(true);
+      expect(await travel).toMatchObject({destinationDistanceMeters:0,simulated:true});
+      const finished=nextEvent(demoRider,'ride:status');
+      expect((await request(demoDriver,'ride:complete',{rideId:id})).ok).toBe(true);
+      expect((await finished).ride.status).toBe(RideStatus.COMPLETED);
+      expect((await request(demoRider,'ride:rate',{rideId:id,rating:5})).ok).toBe(true);
+    } finally {
+      demoRider.disconnect(); demoDriver.disconnect();
+      delete process.env.EXAM_RIDE_PASSENGER_ID;
+      delete process.env.EXAM_RIDE_DRIVER_ID;
+      delete process.env.EXAM_RIDE_UNTIL;
+    }
   },30000);
 });

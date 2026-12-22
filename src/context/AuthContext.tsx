@@ -7,6 +7,7 @@ interface User {
   email: string;
   token: string;
   isDriver: boolean;
+  isExamRideAccount?: boolean;
 }
 
 interface AuthContextType {

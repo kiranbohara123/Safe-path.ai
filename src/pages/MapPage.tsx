@@ -17,6 +17,7 @@ import {
 import { LeafletMap } from '../components/map/LeafletMap';
 import { RouteCard } from '../components/map/RouteCard';
 import { ActiveRideCard } from '../components/map/ActiveRideCard';
+import { RideJourneyDetails, type RideJourney } from '../components/map/RideJourneyDetails';
 import { AiExplanationDrawer } from '../components/map/AiExplanationDrawer';
 
 import type { RouteOption, IPredictiveContextItem, IJourneyContextV2 } from '../types';
@@ -129,6 +130,7 @@ export const MapPage: React.FC = () => {
 
   const [isLoadingRoutes, setIsLoadingRoutes] = useState(false);
   const [routeConfirmed, setRouteConfirmed] = useState(false);
+  const [rideDetails, setRideDetails] = useState<RideJourney | null>(null);
   const [isWaitingForRide, setIsWaitingForRide] = useState(false);
   const [activeRideId, setActiveRideId] = useState<string | null>(null);
   const rideIdRef = useRef<string | null>(null);
@@ -176,7 +178,7 @@ export const MapPage: React.FC = () => {
           return;
         }
         rideIdRef.current=ride._id; setActiveRideId(ride._id); setRideStatus(ride.status);
-        setDriverInfo(r.driver); setPickupCode(r.pickupCode || ''); setVehicleClass(ride.vehicleClass);
+        setDriverInfo(r.driver); setPickupCode(r.pickupCode || ''); setVehicleClass(ride.vehicleClass); setRideDetails(ride);
         setEstimate(ride.estimate); setIsRideSimulation(!!ride.simulated);
         setIsWaitingForRide(ride.status==='requested');
         const pos=ride.driverLiveLocation?.coordinates;
@@ -184,7 +186,7 @@ export const MapPage: React.FC = () => {
         if(ride.status==='arrived') setApproachETA('Arrived');
         const coordinates:[number,number][]=ride.aiSafeRouteGeometry.coordinates.map(([x,y]:number[])=>[y,x]);
         const saved:RouteOption={id:'booking-'+ride._id,name:'Booked route',type:'safest',
-          distance:'Distance unavailable',duration:'Time unavailable',safetyScore:null,confidenceScore:0,dataStatus:'UNAVAILABLE',coordinates};
+          distance:ride.routeDistanceMeters ? (ride.routeDistanceMeters/1000).toFixed(1)+' km' : 'Distance unavailable',duration:ride.routeDurationMinutes ? Math.round(ride.routeDurationMinutes)+' min' : 'Time unavailable',safetyScore:null,confidenceScore:0,dataStatus:'UNAVAILABLE',coordinates};
         setRoutes([saved]); setSelectedRoute(saved); setMapCenter(coordinates[0]); setRouteConfirmed(true);
       });
     };
@@ -200,12 +202,14 @@ export const MapPage: React.FC = () => {
       setIsWaitingForRide(false);
       setRideStatus('accepted');
       setDriverInfo(data.driver);
+      if(data.ride) {setRideDetails(data.ride); setIsRideSimulation(!!data.ride.simulated);}
       showToast('Ride accepted', 'Your driver is heading to pickup.', 'success');
     };
     const handleRideStatus = (data: any) => {
       if (data.ride?._id !== rideIdRef.current) return;
       setRideStatus(data.ride.status);
-      if (data.simulated === true) setIsRideSimulation(true);
+      setRideDetails(data.ride);
+      if (data.simulated === true || data.ride.simulated === true) setIsRideSimulation(true);
       if (data.ride.status === 'arrived') {
         setApproachETA('Arrived');
         showToast('Driver arrived', 'Driver reached the pickup area.', 'success');
@@ -222,6 +226,7 @@ export const MapPage: React.FC = () => {
       if (data.rideId !== rideIdRef.current) return;
       if (!Number.isFinite(data.lat) || !Number.isFinite(data.lng)) return;
       setDriverLocation([data.lat, data.lng]);
+      setRideDetails(prev => prev ? {...prev,status:data.status,driverLiveLocation:{coordinates:[data.lng,data.lat]}} : prev);
       if (data.simulated === true) setIsRideSimulation(true);
       if (data.status === 'accepted' || data.status === 'arrived') {
         setRideStatus(data.status);
@@ -259,6 +264,7 @@ export const MapPage: React.FC = () => {
     setApproachDistance('Awaiting location');
     const request = {
       vehicleClass,
+      pickupName: originInput, destinationName: destinationInput, routeDurationMinutes: parseFloat(selectedRoute.duration),
       pickup: { lat: path[0][0], lng: path[0][1] },
       destination: { lat: path[path.length - 1][0], lng: path[path.length - 1][1] },
       routeGeometry: { type: 'LineString', coordinates: path.map(([lat, lng]) => [lng, lat]) },
@@ -270,7 +276,7 @@ export const MapPage: React.FC = () => {
         showToast('Ride not confirmed', result?.error || 'Connection unavailable. Check the server and try again.', 'error');
         return;
       }
-      setPickupCode(result.pickupCode); setEstimate(result.ride.estimate);
+      setPickupCode(result.pickupCode); setEstimate(result.ride.estimate); setRideDetails(result.ride); setIsRideSimulation(!!result.ride.simulated);
       rideIdRef.current = result.ride._id;
       setActiveRideId(result.ride._id);
       setRideStatus('requested');
@@ -529,6 +535,7 @@ export const MapPage: React.FC = () => {
           <strong>Ride completed · ₹{estimate} estimate</strong><div>{vehicleClass} · #{receipt.slice(-8)} {isRideSimulation && '· Simulated'}</div>
           {rating ? <p>Thank you · {rating}/5 saved</p> : <div>Rate your ride {[1,2,3,4,5].map(n=><button key={n} aria-label={n+' stars'} onClick={()=>rate(n)} className="px-1 text-xl text-amber-300">★</button>)}</div>}
         </section>}
+        {activeRideId && rideDetails && <div className="p-3"><RideJourneyDetails ride={rideDetails} /></div>}
         {activeRideId && <section className="sp-code">
           <strong className="capitalize">{vehicleClass} · ₹{estimate} estimate</strong>
           {driverInfo && pickupCode && rideStatus!=='in_progress' && <div>Pickup code <b>{pickupCode}</b><p>Share only when you meet your driver.</p></div>}
@@ -551,7 +558,8 @@ export const MapPage: React.FC = () => {
         ) : isWaitingForRide ? (
           <div className="p-5 border-b border-white/10 space-y-3 text-white" role="status">
             <div className="font-bold text-lg">Requesting your ride</div>
-            <p className="text-sm text-slate-300">{activeRideId ? 'Request confirmed by the server. Waiting for a driver.' : 'Connecting to the ride service…'}</p>
+            <p className="text-xs text-slate-400">{isRideSimulation ? "Paired demonstration: no actual vehicle will be dispatched." : "Academic prototype: this does not operate a real vehicle fleet."}</p>
+            <p className="text-sm text-slate-300">{activeRideId ? 'Request confirmed by the server. Waiting for a verified driver.' : 'Connecting to the ride service…'}</p>
             {activeRideId && <button onClick={handleCancelRide} className="px-4 py-2 rounded-xl border border-red-400/40 text-red-300">Cancel request</button>}
           </div>
         ) : (
@@ -771,6 +779,7 @@ export const MapPage: React.FC = () => {
             onSelectRoute={activeRideId || isWaitingForRide || isNavigating ? undefined : setSelectedRoute}
             userLocation={mapCenter}
             driverLocation={driverLocation}
+            approachPath={rideStatus === 'accepted' && driverLocation && rideDetails ? [driverLocation, [rideDetails.pickupLocation.coordinates[1], rideDetails.pickupLocation.coordinates[0]]] : undefined}
             zoom={14}
             showCrimeHeatmap={showCrimeHeatmap}
             activeFilter={undefined}

@@ -29,6 +29,12 @@ export interface IRide extends Document {
   pickupCode?: string;
   pinAttempts: number;
   simulated: boolean;
+  examPairKey?: string;
+  riderName?: string;
+  pickupName?: string;
+  destinationName?: string;
+  routeDistanceMeters?: number;
+  routeDurationMinutes?: number;
   driverSummary?: Record<string, string>;
   vehicleClass: 'standard' | 'comfort' | 'xl';
   estimate: number;
@@ -42,6 +48,12 @@ const rideSchema = new Schema<IRide>(
     pickupCode: { type: String, select: false },
     pinAttempts: { type: Number, default: 0 },
     simulated: { type: Boolean, default: false },
+    examPairKey: { type: String, index: true },
+    riderName: { type: String, maxlength: 50 },
+    pickupName: { type: String, maxlength: 160 },
+    destinationName: { type: String, maxlength: 160 },
+    routeDistanceMeters: { type: Number, min: 0 },
+    routeDurationMinutes: { type: Number, min: 0 },
     driverSummary: { type: Schema.Types.Mixed },
     vehicleClass: { type: String, enum: ['standard', 'comfort', 'xl'], default: 'standard' },
     estimate: { type: Number, min: 0 },

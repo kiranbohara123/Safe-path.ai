@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { EmailService } from './email.service';
 import { Otp } from './otp.model';
 import crypto from 'crypto';
+import { examRideIdentity } from '../rides/exam-ride-pair';
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -46,7 +47,8 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
           email: user.email,
           role: user.role,
           isVerified: user.isVerified,
-          isDriver: user.isDriver,
+          isDriver: user.isDriver || examRideIdentity(user.id)?.role === 'driver',
+          isExamRideAccount: !!examRideIdentity(user.id),
         },
       },
     });
@@ -83,7 +85,8 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
           email: user.email,
           role: user.role,
           isVerified: user.isVerified,
-          isDriver: user.isDriver,
+          isDriver: user.isDriver || examRideIdentity(user.id)?.role === 'driver',
+          isExamRideAccount: !!examRideIdentity(user.id),
         },
       },
     });

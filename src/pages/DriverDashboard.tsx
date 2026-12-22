@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/layout/PageHeader';
+import { RideJourneyDetails, RideJourneyMap, pointDistance } from '../components/map/RideJourneyDetails';
 
 export default function DriverDashboard() {
   const { user } = useAuth();
@@ -45,7 +46,7 @@ export default function DriverDashboard() {
             setRide(null);
             setQueue(result.pending ?? []);
           }
-          globalSocket.emit('safety:join_driver_room');
+          if (!user?.isExamRideAccount) globalSocket.emit('safety:join_driver_room');
         }
       });
     };
@@ -143,7 +144,7 @@ export default function DriverDashboard() {
     );
   };
   const simulateDrive = () => {
-    if (!activeRide || !import.meta.env.DEV || isSimulating) return;
+    if (!activeRide || (!import.meta.env.DEV && !(user?.isExamRideAccount && activeRide.simulated)) || isSimulating) return;
     const [pickupLng, pickupLat] = activeRide.pickupLocation.coordinates;
     const approaching = activeRide.status === 'accepted';
     const path: [number, number][] = activeRide.aiSafeRouteGeometry.coordinates;
@@ -167,8 +168,10 @@ export default function DriverDashboard() {
     };
     advance();
   };
+  const canSimulate = import.meta.env.DEV || !!(user?.isExamRideAccount && activeRide?.simulated);
+  const reachedDestination = !activeRide?.simulated || (pointDistance(activeRide?.driverLiveLocation, activeRide?.destinationLocation) ?? Infinity) <= 100 || import.meta.env.DEV;
   const changeRideStatus = (action: 'start' | 'complete' | 'cancel') => {
-    if (!activeRef.current) return;
+    if (!activeRef.current || (action==='complete' && !reachedDestination)) return;
     globalSocket.timeout(10000).emit('ride:' + action, { rideId: activeRef.current._id, ...(action === 'start' ? {pickupCode} : {}) }, (error: Error | null, result: any) => {
       if (error || !result?.ok) { showToast('Ride update failed', result?.error || 'Try again.', 'error'); return; }
       if (['completed', 'cancelled'].includes(result.ride.status)) setRide(null);
@@ -191,8 +194,9 @@ export default function DriverDashboard() {
   }
 
   return (
-    <div className="p-4 space-y-6 max-w-lg mx-auto mb-20 animate-fade-in">
+    <div className="p-4 space-y-6 max-w-4xl mx-auto mb-20 animate-fade-in">
       <PageHeader title="Driver Dashboard" icon={Car} />
+      {user.isExamRideAccount && <p className="rounded-xl p-3 bg-amber-500/10 text-amber-200 text-sm">Paired demonstration account — only the assigned passenger, no real dispatch or GPS.</p>}
       <div className="flex items-center justify-between text-sm text-slate-300"><span>{user.name} · {isOnline ? connected ? 'Connected' : 'Reconnecting…' : 'Offline'}</span><a className="text-emerald-300" href="/ride-demo">Presentation ↗</a></div>
       {completed && <div role="status" className="rounded-2xl p-4 bg-emerald-400/10 text-emerald-200">Trip completed · ₹{completed.estimate} estimated · No payment taken</div>}
       {/* Online Toggle */}
@@ -200,7 +204,7 @@ export default function DriverDashboard() {
         <div>
           <h2 className="text-lg font-bold text-slate-50">Driver Status</h2>
           <p className="text-sm text-slate-300">
-            {isOnline ? 'You are online and visible to riders.' : 'Go online to receive safe ride requests.'}
+            {isOnline ? user.isExamRideAccount ? 'Online for your paired exam passenger only.' : 'You are online and visible to riders.' : 'Go online to receive ride requests.'}
           </p>
         </div>
         <button
@@ -233,7 +237,8 @@ export default function DriverDashboard() {
             </div>
           </div>
           
-          <div className="text-sm text-slate-300 mt-3">Pickup · {[...incomingRequest.pickupLocation.coordinates].reverse().map((n:number)=>n.toFixed(4)).join(', ')}<br/>Drop-off · {[...incomingRequest.destinationLocation.coordinates].reverse().map((n:number)=>n.toFixed(4)).join(', ')}</div>
+          <RideJourneyDetails ride={incomingRequest} driverView />
+          <RideJourneyMap ride={incomingRequest} />
           <button onClick={() => setQueue(q=>q.slice(1))} className="mt-3 text-xs text-slate-300 underline">Skip request</button>
           <button
             onClick={acceptRide}
@@ -298,16 +303,18 @@ export default function DriverDashboard() {
             <Navigation className="text-primary w-5 h-5" />
             {activeRide.status === 'accepted' ? 'Heading to pickup' : activeRide.status === 'arrived' ? 'Arrived at pickup' : 'Ride in progress'}
           </h3>
-          <p className="text-slate-300">Ride status is confirmed by the server. Send current location to update the passenger.</p>
+          <p className="text-slate-300">Ride status and vehicle position are synchronized with the passenger through the server.</p>
+          <RideJourneyDetails ride={activeRide} driverView />
+          <RideJourneyMap ride={activeRide} />
           <div className="text-sm text-cyan-200">{activeRide.vehicleClass} · ₹{activeRide.estimate} estimate · {lastFix || 'No updates yet'}</div>
-          <button disabled={isSimulating || !connected || !navigator.geolocation} onClick={()=>setTracking(!tracking)} className="w-full p-3 bg-cyan-400/10 border border-cyan-500/30 text-cyan-200 rounded-xl">{tracking ? 'Stop sharing GPS' : 'Share continuous GPS'}</button>
-          <button onClick={sendCurrentLocation} disabled={isSimulating || tracking || !connected} className="w-full py-3 bg-emerald-500 text-slate-950 font-bold rounded-xl">Send current location</button>
-          {import.meta.env.DEV && activeRide.status !== 'arrived' && <button onClick={simulateDrive} disabled={isSimulating || tracking || !connected} className="w-full py-3 border border-primary text-slate-50 font-bold rounded-xl">
+          {!user.isExamRideAccount && <><button disabled={isSimulating || !connected || !navigator.geolocation} onClick={()=>setTracking(!tracking)} className="w-full p-3 bg-cyan-400/10 border border-cyan-500/30 text-cyan-200 rounded-xl">{tracking ? 'Stop sharing GPS' : 'Share continuous GPS'}</button>
+          <button onClick={sendCurrentLocation} disabled={isSimulating || tracking || !connected} className="w-full py-3 bg-emerald-500 text-slate-950 font-bold rounded-xl">Send current location</button></>}
+          {canSimulate && activeRide.status !== 'arrived' && <button onClick={simulateDrive} disabled={isSimulating || tracking || !connected} className="w-full py-3 border border-primary text-slate-50 font-bold rounded-xl">
             {isSimulating ? 'Simulating location…' : activeRide.status === 'accepted' ? 'Simulate pickup approach (demo)' : 'Simulate journey (demo)'}
           </button>}
           {activeRide.status === 'arrived' && <label className="block text-sm text-slate-200">Ask the passenger for their pickup code<input inputMode="numeric" maxLength={4} value={pickupCode} onChange={e=>setPickupCode(e.target.value.replace(/\D/g,''))} placeholder="4-digit code" className="w-full p-3 mt-2 rounded-xl bg-slate-800 tracking-widest"/></label>}
           {activeRide.status === 'arrived' && <button onClick={() => changeRideStatus('start')} disabled={isSimulating || pickupCode.length!==4 || !connected} className="w-full disabled:opacity-40 py-3 bg-emerald-600 text-white font-bold rounded-xl">Start trip</button>}
-          {activeRide.status === 'in_progress' && <button onClick={() => changeRideStatus('complete')} disabled={isSimulating} className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl">Complete trip</button>}
+          {activeRide.status === 'in_progress' && <button onClick={() => changeRideStatus('complete')} disabled={isSimulating || !reachedDestination} className="w-full disabled:opacity-40 py-3 bg-emerald-600 text-white font-bold rounded-xl">Complete trip</button>}
           {activeRide.status !== 'in_progress' && <button onClick={() => changeRideStatus('cancel')} className="w-full py-2 text-red-400 text-sm">Cancel ride</button>}
         </div>
       )}
