@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=development
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongo:27017/safepathai
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:?Run node scripts/setup-local.mjs from the project root}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Run node scripts/setup-local.mjs from the project root}
+      - OBSERVATION_FINGERPRINT_SECRET=${OBSERVATION_FINGERPRINT_SECRET:?Run node scripts/setup-local.mjs from the project root}
+    depends_on:
+      - mongo
+      - redis
+    volumes:
+      - ./src:/usr/src/app/src
+    command: sh -c "npm install && npm run dev"
+
+  mongo:
+    image: mongo:6
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo-data:

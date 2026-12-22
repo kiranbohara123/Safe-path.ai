@@ -1,0 +1,60 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=development
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongo:27017/safepathai
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:?Run node scripts/setup-local.mjs from the project root}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Run node scripts/setup-local.mjs from the project root}
+      - AI_MICROSERVICE_URL=http://ai-service:8000/api/v1
+      - OSRM_BASE_URL=https://router.project-osrm.org
+      - OBSERVATION_FINGERPRINT_SECRET=${OBSERVATION_FINGERPRINT_SECRET:?Run node scripts/setup-local.mjs from the project root}
+    depends_on:
+      - mongo
+      - redis
+      - ai-service
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:5000/api/v1
+      - VITE_API_PROXY_TARGET=http://backend:5000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:6
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

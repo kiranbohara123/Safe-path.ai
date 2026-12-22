@@ -1,0 +1,12 @@
+node_modules
+backend
+ai-service
+mobile
+frontend
+dist
+.git
+*.log
+.env
+.env.*
+exam-checks
+EXAM_DEMO_README.md
