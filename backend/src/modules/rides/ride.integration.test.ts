@@ -68,6 +68,7 @@ describe('Ride lifecycle over real Socket.IO transport and ephemeral MongoDB', (
       routeGeometry:{type:'LineString',coordinates:[[77.59,12.97],[77.60,12.98]]}
     });
     expect(booking.ok).toBe(true);
+    expect(booking.ride.driverLiveLocation).toBeUndefined();
     const id = booking.ride._id;
     expect((await incoming).ride._id).toBe(id);
     const accepted = nextEvent(passenger,'ride:accepted');

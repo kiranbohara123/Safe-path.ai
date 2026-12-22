@@ -30,7 +30,7 @@ function publicRide(ride: any) {
     _id: String(ride._id), status: ride.status,
     pickupLocation: ride.pickupLocation, destinationLocation: ride.destinationLocation,
     aiSafeRouteGeometry: ride.aiSafeRouteGeometry,
-    driverLiveLocation: ride.driverLiveLocation, simulated: ride.simulated,
+    ...(validCoordinate(ride.driverLiveLocation?.coordinates) ? { driverLiveLocation: ride.driverLiveLocation } : {}), simulated: ride.simulated,
     vehicleClass: ride.vehicleClass, estimate: ride.estimate, createdAt: ride.createdAt,
     ...(ride.status !== RideStatus.REQUESTED || ride.simulated === true ? { riderName: ride.riderName, pickupName: ride.pickupName, destinationName: ride.destinationName } : {}),
     routeDistanceMeters: ride.routeDistanceMeters, routeDurationMinutes: ride.routeDurationMinutes,

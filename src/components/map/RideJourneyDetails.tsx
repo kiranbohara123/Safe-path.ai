@@ -14,8 +14,10 @@ export type RideJourney = {
 };
 const formatCoordinate = (point: GeoPoint) => point.coordinates.slice().reverse().map(n => n.toFixed(4)).join(', ');
 const latLng = (point: GeoPoint): [number, number] => [point.coordinates[1], point.coordinates[0]];
+const validPoint = (point?: GeoPoint): point is GeoPoint =>
+  Array.isArray(point?.coordinates) && point.coordinates.length === 2 && point.coordinates.every(Number.isFinite);
 export function pointDistance(a?: GeoPoint, b?: GeoPoint): number | null {
-  if (!a || !b) return null;
+  if (!validPoint(a) || !validPoint(b)) return null;
   const rad = Math.PI / 180;
   const [x,y]=a.coordinates, [u,v]=b.coordinates;
   if (![x,y,u,v].every(Number.isFinite)) return null;
@@ -51,7 +53,7 @@ export function RideJourneyMap({ ride }: { ride: RideJourney }) {
     distance:distanceText(ride.routeDistanceMeters),duration:ride.routeDurationMinutes ? Math.round(ride.routeDurationMinutes)+' min' : 'Unavailable',
     safetyScore:null,confidenceScore:0,dataStatus:'UNAVAILABLE',
     coordinates:ride.aiSafeRouteGeometry.coordinates.map(([lng,lat])=>[lat,lng])}], [ride._id]);
-  const car=ride.driverLiveLocation ? latLng(ride.driverLiveLocation) : undefined;
+  const car=validPoint(ride.driverLiveLocation) ? latLng(ride.driverLiveLocation) : undefined;
   const approach=ride.status==='accepted' && car ? [car,pickup] : undefined;
   return <section aria-label="Driver journey map" className="space-y-2">
     <div className="flex items-center justify-between text-sm text-slate-200"><strong>Ride map</strong><span>{ride.simulated ? 'Simulated location' : 'Driver-reported location'}</span></div>

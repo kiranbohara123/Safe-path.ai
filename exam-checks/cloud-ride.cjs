@@ -14,8 +14,12 @@ const login=async(p,role)=>{const c=credential(role);assert(c);await p.goto(site
 try {
 await Promise.all([login(r,'passenger'),login(d,'driver')]);console.log('Both private paired accounts authenticated');
 const sw=d.getByRole('switch',{name:'Driver online'});await sw.click();await d.getByText(/Connected/).first().waitFor();
-await button(r,'Bengaluru').click();await button(r,'Calculate Safe Route').click();
-await r.getByRole('button',{name:/Request Safe Ride/}).first().click();
+// If the previous interrupted test left its own request pending, resume it.
+await Promise.race([r.getByText('Requesting your ride',{exact:true}).waitFor(),button(r,'Bengaluru').waitFor()]);
+if(!(await r.getByText('Requesting your ride',{exact:true}).isVisible())){
+  await button(r,'Bengaluru').click();await button(r,'Calculate Safe Route').click();
+  await r.getByRole('button',{name:/Request Safe Ride/}).first().click();
+}
 await waitText(d,'New Ride Request');await details(r).waitFor();await details(d).waitFor();
 assert.match(await details(d).innerText(),/Cubbon Park, Bengaluru/);assert.match(await details(r).innerText(),/MG Road Metro, Bengaluru/);
 await button(d,'Accept Ride').click();await waitText(r,'Driver on the way');await waitText(d,'Heading to pickup');console.log('Accepted and shared details confirmed');
