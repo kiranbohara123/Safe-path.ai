@@ -17,6 +17,12 @@ const { chromium } = require('playwright-core');
   await page.addInitScript(() => {
     window.__voiceTest = { starts: 0, aborts: 0, current: null };
     class MockRecognition {
+      processLocally = false;
+      static available(options) {
+        if (options.processLocally !== true) throw Error('Expected local recognition');
+        return Promise.resolve('downloadable');
+      }
+      static install() { window.__voiceTest.installed = true; return Promise.resolve(true); }
       start() {
         window.__voiceTest.starts++;
         window.__voiceTest.current = this;
@@ -58,6 +64,17 @@ const { chromium } = require('playwright-core');
     await start();
     await page.evaluate(() => window.__voiceTest.current.onend?.());
     await page.getByText('Listening ended. Start again to retry.', { exact: true }).waitFor();
+    await start();
+    await page.evaluate(() => window.__voiceTest.current.onerror?.({ error: 'network' }));
+    await page.getByText('The browser speech service could not connect.', { exact: false }).waitFor();
+    await page.getByRole('button', {name:'Set up on-device speech (language pack)', exact:true}).click();
+    await page.getByText('English on-device speech is ready.', {exact:false}).waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTest.installed), true);
+    await page.getByRole('button', {name:'Start on-device listening',exact:true}).click();
+    await page.getByText('Listening on device.', {exact:false}).waitFor();
+    assert.equal(await page.evaluate(() => window.__voiceTest.current.processLocally), true);
+    await emit('SAFE PATH HELP');
+    await page.getByText('Voice keyword detected. Simulated SOS activated; no alert was sent.', {exact:true}).waitFor();
     await page.evaluate(() => {
       Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
       Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
@@ -65,6 +82,6 @@ const { chromium } = require('playwright-core');
     await start();
     await page.getByText('Speech recognition is unavailable in this browser.', { exact: false }).waitFor();
     assert.equal(emergencyRequests.length, 0);
-    console.log('PASS: no auto-start, final keyword, unrelated/interim ignored, abort, denial, sample fallback, end and unsupported; no emergency requests.');
+    console.log('PASS: no auto-start, final keyword, unrelated/interim ignored, abort, denial, sample fallback, end, network failure, local setup, local listening and unsupported; no emergency requests.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
