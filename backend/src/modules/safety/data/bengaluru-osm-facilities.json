@@ -1,0 +1,2359 @@
+{
+  "source": "OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "snapshotTimestamp": "2026-06-01T08:52:28Z",
+  "queryBounds": [
+    12.94,
+    77.55,
+    13.015,
+    77.65
+  ],
+  "places": [
+    {
+      "kind": "police",
+      "name": "Cubbon Park Police Station",
+      "lat": 12.97624,
+      "lng": 77.598346,
+      "osmId": "node/428843493"
+    },
+    {
+      "kind": "police",
+      "name": "Maleshwaram Police station",
+      "lat": 12.996681,
+      "lng": 77.569671,
+      "osmId": "node/428857750"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manipal Northside Hospital",
+      "lat": 13.001128,
+      "lng": 77.563929,
+      "osmId": "node/625856709"
+    },
+    {
+      "kind": "police",
+      "name": "Police Headquarters",
+      "lat": 12.969537,
+      "lng": 77.587762,
+      "osmId": "node/663317752"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Primary Health Centre",
+      "lat": 12.950323,
+      "lng": 77.616262,
+      "osmId": "node/663604723"
+    },
+    {
+      "kind": "police",
+      "name": "Indira Nagar Police Station",
+      "lat": 12.983019,
+      "lng": 77.638411,
+      "osmId": "node/844462412"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mallya Audikesh Diagnostics Center",
+      "lat": 12.981505,
+      "lng": 77.601194,
+      "osmId": "node/1005544881"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mallige Medical Centre",
+      "lat": 12.985247,
+      "lng": 77.580385,
+      "osmId": "node/1006462338"
+    },
+    {
+      "kind": "police",
+      "name": "Seshadripuram Police Station",
+      "lat": 12.988128,
+      "lng": 77.574432,
+      "osmId": "node/1026508950"
+    },
+    {
+      "kind": "hospital",
+      "name": "Devine Hospital",
+      "lat": 13.0039,
+      "lng": 77.603931,
+      "osmId": "node/1067181192"
+    },
+    {
+      "kind": "hospital",
+      "name": "Lalbagh Nursing Home",
+      "lat": 12.945231,
+      "lng": 77.586173,
+      "osmId": "node/1085786951"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Maternity Hospital",
+      "lat": 12.99886,
+      "lng": 77.581742,
+      "osmId": "node/1101622501"
+    },
+    {
+      "kind": "police",
+      "name": "Rajaji Nagar Police Station",
+      "lat": 12.994506,
+      "lng": 77.554298,
+      "osmId": "node/1118255762"
+    },
+    {
+      "kind": "hospital",
+      "name": "Maiya Multispecialty Hospital",
+      "lat": 12.942614,
+      "lng": 77.585453,
+      "osmId": "node/1440343668"
+    },
+    {
+      "kind": "hospital",
+      "name": "Narayana Netralaya",
+      "lat": 12.96714,
+      "lng": 77.609448,
+      "osmId": "node/1454651986"
+    },
+    {
+      "kind": "police",
+      "name": "Vyali Kaval Police Station",
+      "lat": 13.001573,
+      "lng": 77.578628,
+      "osmId": "node/1462686365"
+    },
+    {
+      "kind": "hospital",
+      "name": "Srinivasa Nursing Home",
+      "lat": 12.942304,
+      "lng": 77.617489,
+      "osmId": "node/1466638204"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vasan Eye Care Hospital, Koramangala",
+      "lat": 12.940237,
+      "lng": 77.62534,
+      "osmId": "node/1468540733"
+    },
+    {
+      "kind": "hospital",
+      "name": "Seventh Day Adventist Hospital",
+      "lat": 12.995625,
+      "lng": 77.611327,
+      "osmId": "node/1469181813"
+    },
+    {
+      "kind": "hospital",
+      "name": "Srinivasa Nursing Home",
+      "lat": 12.996508,
+      "lng": 77.622046,
+      "osmId": "node/1469314053"
+    },
+    {
+      "kind": "hospital",
+      "name": "Shekhar Hospital",
+      "lat": 12.945871,
+      "lng": 77.567519,
+      "osmId": "node/1473921774"
+    },
+    {
+      "kind": "police",
+      "name": "Commercial Street Police Station",
+      "lat": 12.98257,
+      "lng": 77.607098,
+      "osmId": "node/1474302941"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manjunath Hospital",
+      "lat": 12.94836,
+      "lng": 77.594062,
+      "osmId": "node/1474511948"
+    },
+    {
+      "kind": "hospital",
+      "name": "Karthik Hospital",
+      "lat": 12.948436,
+      "lng": 77.594259,
+      "osmId": "node/1474512442"
+    },
+    {
+      "kind": "hospital",
+      "name": "Citi Hospital",
+      "lat": 12.995651,
+      "lng": 77.55107,
+      "osmId": "node/1474819896"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vasan Eye Care Hospital, Rajaji Nagar",
+      "lat": 12.999522,
+      "lng": 77.550533,
+      "osmId": "node/1474819897"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ananya Hospital",
+      "lat": 12.999821,
+      "lng": 77.55045,
+      "osmId": "node/1474819898"
+    },
+    {
+      "kind": "hospital",
+      "name": "Baptist",
+      "lat": 12.997091,
+      "lng": 77.571977,
+      "osmId": "node/1474820321"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sri Maruthi hospital, Sheshadripuram",
+      "lat": 12.992644,
+      "lng": 77.574205,
+      "osmId": "node/1617398469"
+    },
+    {
+      "kind": "police",
+      "name": "Chamarajapet Police Station",
+      "lat": 12.960477,
+      "lng": 77.56432,
+      "osmId": "node/1789726678"
+    },
+    {
+      "kind": "police",
+      "name": "Shankarapuram Police Station",
+      "lat": 12.953873,
+      "lng": 77.570101,
+      "osmId": "node/1791567417"
+    },
+    {
+      "kind": "police",
+      "name": "Cottenpet Police Station",
+      "lat": 12.968092,
+      "lng": 77.570094,
+      "osmId": "node/1806966026"
+    },
+    {
+      "kind": "police",
+      "name": "Magadi Road Police Station",
+      "lat": 12.974486,
+      "lng": 77.55125,
+      "osmId": "node/1820438239"
+    },
+    {
+      "kind": "police",
+      "name": "Krishna Rajendra Market Police Station",
+      "lat": 12.96494,
+      "lng": 77.576188,
+      "osmId": "node/1843611471"
+    },
+    {
+      "kind": "hospital",
+      "name": "Kottakkal Arya Vaidya Sala",
+      "lat": 12.941106,
+      "lng": 77.585059,
+      "osmId": "node/1905152108"
+    },
+    {
+      "kind": "police",
+      "name": "Chikkapete Police Station",
+      "lat": 12.970701,
+      "lng": 77.573639,
+      "osmId": "node/2016154125"
+    },
+    {
+      "kind": "hospital",
+      "name": "Cloud Nine Hospital",
+      "lat": 13.007874,
+      "lng": 77.562532,
+      "osmId": "node/2019362244"
+    },
+    {
+      "kind": "hospital",
+      "name": "Nayak Hospital, Gayathri Nagar",
+      "lat": 12.999386,
+      "lng": 77.56064,
+      "osmId": "node/2026076836"
+    },
+    {
+      "kind": "hospital",
+      "name": "United Medical lab",
+      "lat": 13.000768,
+      "lng": 77.61329,
+      "osmId": "node/2533566686"
+    },
+    {
+      "kind": "hospital",
+      "name": "Pragathi Ayurvedic Center",
+      "lat": 12.98437,
+      "lng": 77.555666,
+      "osmId": "node/2554302512"
+    },
+    {
+      "kind": "police",
+      "name": "Sampangi Rama Nagar Police Station",
+      "lat": 12.963254,
+      "lng": 77.592064,
+      "osmId": "node/2577231853"
+    },
+    {
+      "kind": "police",
+      "name": "Indiranagar Traffic Police Station",
+      "lat": 12.978243,
+      "lng": 77.640427,
+      "osmId": "node/3369937900"
+    },
+    {
+      "kind": "hospital",
+      "name": "Motherhood Hospital(Unit Of Rhea Healthcare Pvt Ltd)",
+      "lat": 12.978441,
+      "lng": 77.637585,
+      "osmId": "node/3370028968"
+    },
+    {
+      "kind": "hospital",
+      "name": "Respiratory and womens health clinic.",
+      "lat": 12.976264,
+      "lng": 77.637653,
+      "osmId": "node/3370244392"
+    },
+    {
+      "kind": "hospital",
+      "name": "Rashmi Hospital",
+      "lat": 12.976695,
+      "lng": 77.636228,
+      "osmId": "node/3370279044"
+    },
+    {
+      "kind": "hospital",
+      "name": "Netradama Eye Hospital",
+      "lat": 12.973484,
+      "lng": 77.635728,
+      "osmId": "node/3370453173"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sree Venkateshwara Speciality Hospital",
+      "lat": 12.942525,
+      "lng": 77.60253,
+      "osmId": "node/3394753831"
+    },
+    {
+      "kind": "hospital",
+      "name": "Leela Hospital and Diagnostic Center",
+      "lat": 13.000267,
+      "lng": 77.569489,
+      "osmId": "node/3400223539"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. Rajkumar Blood Bank",
+      "lat": 12.968031,
+      "lng": 77.587822,
+      "osmId": "node/3400223541"
+    },
+    {
+      "kind": "police",
+      "name": "Karnataka State Reserve Police",
+      "lat": 12.969131,
+      "lng": 77.616865,
+      "osmId": "node/3476877518"
+    },
+    {
+      "kind": "hospital",
+      "name": "ALDOS Medical Service Pvt LTD",
+      "lat": 12.982667,
+      "lng": 77.638104,
+      "osmId": "node/3556103531"
+    },
+    {
+      "kind": "hospital",
+      "name": "Krishna Nursing Home",
+      "lat": 12.947422,
+      "lng": 77.598692,
+      "osmId": "node/3710210170"
+    },
+    {
+      "kind": "hospital",
+      "name": "Shifa Hospital, Bengaluru Urban",
+      "lat": 12.990011,
+      "lng": 77.598811,
+      "osmId": "node/3714125744"
+    },
+    {
+      "kind": "hospital",
+      "name": "Gift IVF center",
+      "lat": 12.962951,
+      "lng": 77.641871,
+      "osmId": "node/3725710400"
+    },
+    {
+      "kind": "police",
+      "name": "Vidhana Soudha Police Station",
+      "lat": 12.977373,
+      "lng": 77.588436,
+      "osmId": "node/3761248698"
+    },
+    {
+      "kind": "hospital",
+      "name": "HCG Cancer Hospital",
+      "lat": 12.960316,
+      "lng": 77.593049,
+      "osmId": "node/3773028057"
+    },
+    {
+      "kind": "hospital",
+      "name": "Health Care Global",
+      "lat": 12.958476,
+      "lng": 77.591928,
+      "osmId": "node/3922280181"
+    },
+    {
+      "kind": "police",
+      "name": "J J R Nagar Police station",
+      "lat": 12.964359,
+      "lng": 77.555159,
+      "osmId": "node/4101097589"
+    },
+    {
+      "kind": "police",
+      "name": "Avenue Road Police Chowky",
+      "lat": 12.968018,
+      "lng": 77.578704,
+      "osmId": "node/4209499020"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dianova Diabetes Center and Hospital",
+      "lat": 13.014761,
+      "lng": 77.633546,
+      "osmId": "node/4263313808"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ameena Medical centre",
+      "lat": 12.977708,
+      "lng": 77.632341,
+      "osmId": "node/4286285517"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr.Agarwal Eye & Dental Hospital",
+      "lat": 12.970036,
+      "lng": 77.636244,
+      "osmId": "node/4322812542"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sagar Chandramma Hospitals",
+      "lat": 12.948553,
+      "lng": 77.574825,
+      "osmId": "node/4349307192"
+    },
+    {
+      "kind": "hospital",
+      "name": "Indianova Healthcare Pvt Ltd",
+      "lat": 12.970358,
+      "lng": 77.63022,
+      "osmId": "node/4445139977"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr Solankis Eye Hospital",
+      "lat": 12.995163,
+      "lng": 77.573814,
+      "osmId": "node/4445397516"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sri Sanjeevini Cold Laser Therapy",
+      "lat": 13.005392,
+      "lng": 77.571335,
+      "osmId": "node/4445430292"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. Bhargavi Reddy Women & Children Hospital",
+      "lat": 12.975403,
+      "lng": 77.647059,
+      "osmId": "node/4445578787"
+    },
+    {
+      "kind": "hospital",
+      "name": "Axon Speciality Hospital",
+      "lat": 12.973892,
+      "lng": 77.64609,
+      "osmId": "node/4445586944"
+    },
+    {
+      "kind": "hospital",
+      "name": "Medic Star Hospital",
+      "lat": 12.987687,
+      "lng": 77.60931,
+      "osmId": "node/4446285519"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hsis Gosha Hospital",
+      "lat": 12.985698,
+      "lng": 77.605858,
+      "osmId": "node/4446289881"
+    },
+    {
+      "kind": "hospital",
+      "name": "Santosh Hospital",
+      "lat": 12.995941,
+      "lng": 77.608257,
+      "osmId": "node/4446300155"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hospital",
+      "lat": 12.991412,
+      "lng": 77.611733,
+      "osmId": "node/4446312027"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ayurvaid Hospital",
+      "lat": 12.95527,
+      "lng": 77.642851,
+      "osmId": "node/4446329807"
+    },
+    {
+      "kind": "hospital",
+      "name": "H B S Hospital",
+      "lat": 12.989194,
+      "lng": 77.603786,
+      "osmId": "node/4446341278"
+    },
+    {
+      "kind": "hospital",
+      "name": "St. Martha's Heart Centre",
+      "lat": 12.970544,
+      "lng": 77.583477,
+      "osmId": "node/4446346449"
+    },
+    {
+      "kind": "hospital",
+      "name": "Desai Nursing Home",
+      "lat": 12.986374,
+      "lng": 77.579315,
+      "osmId": "node/4446518811"
+    },
+    {
+      "kind": "hospital",
+      "name": "Fortis Hospital",
+      "lat": 12.988165,
+      "lng": 77.554818,
+      "osmId": "node/4446664412"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ayur jagruti",
+      "lat": 12.966725,
+      "lng": 77.637829,
+      "osmId": "node/4446857201"
+    },
+    {
+      "kind": "hospital",
+      "name": "Meenakshi Hospital",
+      "lat": 12.942072,
+      "lng": 77.553698,
+      "osmId": "node/4446897063"
+    },
+    {
+      "kind": "hospital",
+      "name": "Medi-Tech Multi Speciality Hospital",
+      "lat": 12.940867,
+      "lng": 77.560366,
+      "osmId": "node/4446899253"
+    },
+    {
+      "kind": "hospital",
+      "name": "Kusuma Hospital",
+      "lat": 12.942012,
+      "lng": 77.550692,
+      "osmId": "node/4446900247"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ayushman Ayurvedic therapy centre",
+      "lat": 12.994616,
+      "lng": 77.602387,
+      "osmId": "node/4447003711"
+    },
+    {
+      "kind": "hospital",
+      "name": "The Family Doctor Malleswaram",
+      "lat": 13.002969,
+      "lng": 77.552667,
+      "osmId": "node/4447073029"
+    },
+    {
+      "kind": "hospital",
+      "name": "The Homoeo World",
+      "lat": 12.99472,
+      "lng": 77.571588,
+      "osmId": "node/4447171840"
+    },
+    {
+      "kind": "police",
+      "name": "Upparpet Traffic Police Station",
+      "lat": 12.974483,
+      "lng": 77.574834,
+      "osmId": "node/4447422294"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vijay Diagnostic Centre",
+      "lat": 12.945875,
+      "lng": 77.587776,
+      "osmId": "node/4448075597"
+    },
+    {
+      "kind": "hospital",
+      "name": "Tamara Hospital & IVF Centre",
+      "lat": 13.00445,
+      "lng": 77.553076,
+      "osmId": "node/4484938764"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ramana Rao's clinic",
+      "lat": 13.013083,
+      "lng": 77.576145,
+      "osmId": "node/4552286367"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Maternity Home",
+      "lat": 12.99834,
+      "lng": 77.620093,
+      "osmId": "node/4577045761"
+    },
+    {
+      "kind": "hospital",
+      "name": "Cauvery Orthopaedic Centre",
+      "lat": 12.998489,
+      "lng": 77.550422,
+      "osmId": "node/4597833389"
+    },
+    {
+      "kind": "hospital",
+      "name": "Nethradhama",
+      "lat": 12.997613,
+      "lng": 77.550942,
+      "osmId": "node/4623723101"
+    },
+    {
+      "kind": "hospital",
+      "name": "National Institute of Mental Health and Neuro Sciences",
+      "lat": 12.940067,
+      "lng": 77.59316,
+      "osmId": "node/4729472422"
+    },
+    {
+      "kind": "hospital",
+      "name": "NBRC(National Brain Research Center)",
+      "lat": 12.940428,
+      "lng": 77.598841,
+      "osmId": "node/4729478014"
+    },
+    {
+      "kind": "hospital",
+      "name": "Cambridge Hospital",
+      "lat": 12.971624,
+      "lng": 77.627383,
+      "osmId": "node/4840185928"
+    },
+    {
+      "kind": "hospital",
+      "name": "Respigen healthcare",
+      "lat": 12.955536,
+      "lng": 77.591835,
+      "osmId": "node/4843104321"
+    },
+    {
+      "kind": "hospital",
+      "name": "Doctor's diagnostics Centre",
+      "lat": 13.014746,
+      "lng": 77.635788,
+      "osmId": "node/4844865057"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hosmat Hospital",
+      "lat": 13.008,
+      "lng": 77.583748,
+      "osmId": "node/4849107926"
+    },
+    {
+      "kind": "hospital",
+      "name": "Altius Hospital",
+      "lat": 12.984954,
+      "lng": 77.556922,
+      "osmId": "node/5157373807"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bangalore Diabetes Hospital",
+      "lat": 12.991841,
+      "lng": 77.596853,
+      "osmId": "node/5174903787"
+    },
+    {
+      "kind": "hospital",
+      "name": "NU Hospitals",
+      "lat": 13.011845,
+      "lng": 77.552606,
+      "osmId": "node/5174994725"
+    },
+    {
+      "kind": "police",
+      "name": "High Grounds Traffic Police Station",
+      "lat": 12.98489,
+      "lng": 77.582891,
+      "osmId": "node/5229482744"
+    },
+    {
+      "kind": "hospital",
+      "name": "V. S. Achar Multispeciality Hospital",
+      "lat": 12.947209,
+      "lng": 77.596691,
+      "osmId": "node/5234723863"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.966103,
+      "lng": 77.554965,
+      "osmId": "node/5259407821"
+    },
+    {
+      "kind": "hospital",
+      "name": "Emergency Block , NIMHANS",
+      "lat": 12.940385,
+      "lng": 77.594539,
+      "osmId": "node/5265649228"
+    },
+    {
+      "kind": "hospital",
+      "name": "Nethradhama Superspeciality Eye Hospital",
+      "lat": 12.971981,
+      "lng": 77.647401,
+      "osmId": "node/5297145822"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sri Shankara Cancer Hospital And Research Centre (A Service Unit Of Sscf)",
+      "lat": 12.954262,
+      "lng": 77.570947,
+      "osmId": "node/5716797221"
+    },
+    {
+      "kind": "police",
+      "name": "JC Nagara Police Station",
+      "lat": 13.005717,
+      "lng": 77.593412,
+      "osmId": "node/5862563586"
+    },
+    {
+      "kind": "hospital",
+      "name": "Lakeside Medical Centre and Hospital",
+      "lat": 12.987863,
+      "lng": 77.617743,
+      "osmId": "node/5862574185"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sujatha Hospital",
+      "lat": 12.978129,
+      "lng": 77.637239,
+      "osmId": "node/6393830707"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. Agrawal's Eye Hospital",
+      "lat": 12.999898,
+      "lng": 77.550112,
+      "osmId": "node/6855409793"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. B. Venkatasubbarao Memorial Hospital",
+      "lat": 12.998198,
+      "lng": 77.568151,
+      "osmId": "node/6937892396"
+    },
+    {
+      "kind": "hospital",
+      "name": "South City Hospital, Bengaluru Urban",
+      "lat": 12.949775,
+      "lng": 77.580278,
+      "osmId": "node/6937898160"
+    },
+    {
+      "kind": "hospital",
+      "name": "Jupiter Hospital And Institute Of Vascular Surgery",
+      "lat": 12.999846,
+      "lng": 77.566365,
+      "osmId": "node/6938414183"
+    },
+    {
+      "kind": "hospital",
+      "name": "Radha Maternity and Surgical Hospital",
+      "lat": 12.969044,
+      "lng": 77.568854,
+      "osmId": "node/6938690597"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hitech Kidney Stone Hospital, Bengaluru Urban",
+      "lat": 12.98781,
+      "lng": 77.580983,
+      "osmId": "node/6938690598"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sri Dhavantari Ayurveda Hoapital",
+      "lat": 12.982219,
+      "lng": 77.559937,
+      "osmId": "node/6938690600"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vaidyam Hospital",
+      "lat": 12.984551,
+      "lng": 77.552832,
+      "osmId": "node/6938690603"
+    },
+    {
+      "kind": "hospital",
+      "name": "Suresh Hospital - Bangalore",
+      "lat": 12.989774,
+      "lng": 77.555101,
+      "osmId": "node/6938690604"
+    },
+    {
+      "kind": "hospital",
+      "name": "Lakshmi Maternity Home",
+      "lat": 13.005823,
+      "lng": 77.569451,
+      "osmId": "node/6938690614"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manjunatha Maternity Home and Surgical Centre",
+      "lat": 13.007727,
+      "lng": 77.569699,
+      "osmId": "node/6938690621"
+    },
+    {
+      "kind": "hospital",
+      "name": "Samprathi Eye Hospital And Squint Centre",
+      "lat": 12.993281,
+      "lng": 77.580691,
+      "osmId": "node/6938690626"
+    },
+    {
+      "kind": "hospital",
+      "name": "ChanRe Rheumatology and Immunology Center and Research",
+      "lat": 12.999208,
+      "lng": 77.550269,
+      "osmId": "node/6938695148"
+    },
+    {
+      "kind": "hospital",
+      "name": "Malleswaram Eye Day Care Hospital - Bengalore",
+      "lat": 12.996668,
+      "lng": 77.571604,
+      "osmId": "node/6938717990"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mahaveer Eye Hospital Private Limited",
+      "lat": 12.993355,
+      "lng": 77.572959,
+      "osmId": "node/6938717991"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bilva Hospital",
+      "lat": 12.998983,
+      "lng": 77.580202,
+      "osmId": "node/6938717993"
+    },
+    {
+      "kind": "hospital",
+      "name": "Amar Hospital",
+      "lat": 12.971182,
+      "lng": 77.578123,
+      "osmId": "node/6938775840"
+    },
+    {
+      "kind": "hospital",
+      "name": "Retina Institute Of Karnataka",
+      "lat": 12.95727,
+      "lng": 77.564083,
+      "osmId": "node/6938775845"
+    },
+    {
+      "kind": "hospital",
+      "name": "The Venlakh Hospital",
+      "lat": 12.957298,
+      "lng": 77.564452,
+      "osmId": "node/6938775846"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vishwabharathi Hospital Pvt. Ltd",
+      "lat": 12.94067,
+      "lng": 77.56446,
+      "osmId": "node/6938775854"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sunetra Eye Hospital, Bengaluru Urban",
+      "lat": 12.940455,
+      "lng": 77.557849,
+      "osmId": "node/6938775855"
+    },
+    {
+      "kind": "hospital",
+      "name": "K C Raju Multi Speciality Hospital",
+      "lat": 13.009083,
+      "lng": 77.623559,
+      "osmId": "node/6938781514"
+    },
+    {
+      "kind": "hospital",
+      "name": "HCG",
+      "lat": 12.960531,
+      "lng": 77.592659,
+      "osmId": "node/6939048258"
+    },
+    {
+      "kind": "hospital",
+      "name": "Supriya Hospital, Bengaluru Urban",
+      "lat": 12.992904,
+      "lng": 77.558802,
+      "osmId": "node/6939075872"
+    },
+    {
+      "kind": "hospital",
+      "name": "Devi Eye Hospital",
+      "lat": 12.941211,
+      "lng": 77.623899,
+      "osmId": "node/6939253041"
+    },
+    {
+      "kind": "hospital",
+      "name": "Kalasa Maternity Home",
+      "lat": 12.954821,
+      "lng": 77.567258,
+      "osmId": "node/6939319393"
+    },
+    {
+      "kind": "hospital",
+      "name": "Place Guttahalli Maternity Home",
+      "lat": 12.998824,
+      "lng": 77.581989,
+      "osmId": "node/6939699617"
+    },
+    {
+      "kind": "hospital",
+      "name": "Phoenix Hospital, Bengaluru Urban",
+      "lat": 12.960803,
+      "lng": 77.591172,
+      "osmId": "node/6939719899"
+    },
+    {
+      "kind": "hospital",
+      "name": "Kims Hospital and Research Centre",
+      "lat": 12.956302,
+      "lng": 77.574787,
+      "osmId": "node/6944128588"
+    },
+    {
+      "kind": "hospital",
+      "name": "Karthik Hospital, Bengaluru Urban",
+      "lat": 12.948941,
+      "lng": 77.594993,
+      "osmId": "node/6944138103"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bangalore Kidney Stones Hospital",
+      "lat": 12.967021,
+      "lng": 77.589267,
+      "osmId": "node/6944138105"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mediscope Hospital Private Limited",
+      "lat": 12.999447,
+      "lng": 77.616258,
+      "osmId": "node/6944231454"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manjushree Speciality Hospital",
+      "lat": 12.982584,
+      "lng": 77.612493,
+      "osmId": "node/6944239588"
+    },
+    {
+      "kind": "hospital",
+      "name": "Popular Hospital",
+      "lat": 12.951485,
+      "lng": 77.570356,
+      "osmId": "node/6944256037"
+    },
+    {
+      "kind": "hospital",
+      "name": "Gavipuramguttahalli Maternity Home",
+      "lat": 12.952651,
+      "lng": 77.554863,
+      "osmId": "node/6944269353"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sadhana Eye Hospital, Bengaluru Urban",
+      "lat": 12.970023,
+      "lng": 77.630799,
+      "osmId": "node/6944364980"
+    },
+    {
+      "kind": "hospital",
+      "name": "Balaji Hospital, K.H. Ranganath Colony",
+      "lat": 12.963251,
+      "lng": 77.56029,
+      "osmId": "node/6944392364"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bhavatprabhu Hospitals Pvt Limited",
+      "lat": 12.967061,
+      "lng": 77.590316,
+      "osmId": "node/6944400815"
+    },
+    {
+      "kind": "hospital",
+      "name": "Nikad Ortho Centre",
+      "lat": 12.975802,
+      "lng": 77.618481,
+      "osmId": "node/6944418996"
+    },
+    {
+      "kind": "hospital",
+      "name": "Gunasheela Surgical and Maternity Hospital",
+      "lat": 12.940301,
+      "lng": 77.57647,
+      "osmId": "node/6944507652"
+    },
+    {
+      "kind": "hospital",
+      "name": "R K Hospital, Bengaluru Urban",
+      "lat": 13.013812,
+      "lng": 77.635473,
+      "osmId": "node/6944525274"
+    },
+    {
+      "kind": "hospital",
+      "name": "Chinmaya Narayana Super Specialty Centre",
+      "lat": 12.977711,
+      "lng": 77.645977,
+      "osmId": "node/6944707745"
+    },
+    {
+      "kind": "hospital",
+      "name": "Jyothi The Lasik Vision Centre",
+      "lat": 12.949611,
+      "lng": 77.579079,
+      "osmId": "node/6944888150"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bengaluru West Lions Hospital",
+      "lat": 12.956304,
+      "lng": 77.5831,
+      "osmId": "node/6944925493"
+    },
+    {
+      "kind": "hospital",
+      "name": "Abhinava Eye Hospital",
+      "lat": 12.955018,
+      "lng": 77.56839,
+      "osmId": "node/6945001435"
+    },
+    {
+      "kind": "hospital",
+      "name": "Punarjyoti Eye Hospital, Bengaluru Urban",
+      "lat": 12.96853,
+      "lng": 77.584396,
+      "osmId": "node/6945020140"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sundar Hospital",
+      "lat": 13.008017,
+      "lng": 77.622148,
+      "osmId": "node/6945031202"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sreeniwasa Hospital",
+      "lat": 12.973271,
+      "lng": 77.572536,
+      "osmId": "node/6945768862"
+    },
+    {
+      "kind": "hospital",
+      "name": "Magadi Road Maternity Home",
+      "lat": 12.974125,
+      "lng": 77.561823,
+      "osmId": "node/6947003707"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr Zamindar's Micro Surgical Eye Centre",
+      "lat": 13.002198,
+      "lng": 77.632902,
+      "osmId": "node/6947106775"
+    },
+    {
+      "kind": "hospital",
+      "name": "Health Cottage Hospital",
+      "lat": 12.970914,
+      "lng": 77.632112,
+      "osmId": "node/6947371813"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr.Agarwal Eye Hospital, Frazer Town, Bangalore",
+      "lat": 12.99602,
+      "lng": 77.612841,
+      "osmId": "node/6947499711"
+    },
+    {
+      "kind": "hospital",
+      "name": "Republic Hospital",
+      "lat": 12.964162,
+      "lng": 77.598225,
+      "osmId": "node/6947504038"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sri Ram Speciality Hospital",
+      "lat": 12.954378,
+      "lng": 77.620976,
+      "osmId": "node/6947674447"
+    },
+    {
+      "kind": "hospital",
+      "name": "Zion Hospital And Research Centre Pvt.Ltd.",
+      "lat": 13.014967,
+      "lng": 77.635496,
+      "osmId": "node/6947678585"
+    },
+    {
+      "kind": "hospital",
+      "name": "Institute Of Nephro Urology hospital",
+      "lat": 12.961953,
+      "lng": 77.572856,
+      "osmId": "node/6947682067"
+    },
+    {
+      "kind": "hospital",
+      "name": "Well Spring hospital",
+      "lat": 12.942568,
+      "lng": 77.622435,
+      "osmId": "node/6947701126"
+    },
+    {
+      "kind": "hospital",
+      "name": "Aaroyha Mandir Hospital",
+      "lat": 13.010504,
+      "lng": 77.550245,
+      "osmId": "node/6947707788"
+    },
+    {
+      "kind": "hospital",
+      "name": "Pd Hinduja Sindhi Hospital",
+      "lat": 12.964636,
+      "lng": 77.592651,
+      "osmId": "node/6947915400"
+    },
+    {
+      "kind": "hospital",
+      "name": "Rotary Eye Hospital (A Unit Of Bangalore North Rotary Trust)",
+      "lat": 12.981723,
+      "lng": 77.554936,
+      "osmId": "node/6948438892"
+    },
+    {
+      "kind": "hospital",
+      "name": "Get Well Hospital",
+      "lat": 12.952662,
+      "lng": 77.61503,
+      "osmId": "node/6948552667"
+    },
+    {
+      "kind": "hospital",
+      "name": "Venkateswara Hospital, Bengaluru Urban",
+      "lat": 12.954346,
+      "lng": 77.575565,
+      "osmId": "node/6950124308"
+    },
+    {
+      "kind": "hospital",
+      "name": "Santhigiri Ayurveda and Siddha Hospital, Bengaluru Urban",
+      "lat": 12.943901,
+      "lng": 77.606586,
+      "osmId": "node/6950412318"
+    },
+    {
+      "kind": "hospital",
+      "name": "K.C. General Hospital",
+      "lat": 12.993382,
+      "lng": 77.569417,
+      "osmId": "node/7202935829"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. Rajesh Hospitals Eye and Dental",
+      "lat": 12.968899,
+      "lng": 77.642213,
+      "osmId": "node/7572526687"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sai Baba Hospital",
+      "lat": 12.969819,
+      "lng": 77.631747,
+      "osmId": "node/7572526710"
+    },
+    {
+      "kind": "hospital",
+      "name": "Shree Sai Speciality Hospital",
+      "lat": 12.955595,
+      "lng": 77.641801,
+      "osmId": "node/7572526717"
+    },
+    {
+      "kind": "hospital",
+      "name": "Athoz Hospitals",
+      "lat": 12.967343,
+      "lng": 77.6425,
+      "osmId": "node/7572526750"
+    },
+    {
+      "kind": "hospital",
+      "name": "G.R. Hospital",
+      "lat": 12.98023,
+      "lng": 77.554882,
+      "osmId": "node/7572526752"
+    },
+    {
+      "kind": "hospital",
+      "name": "Abhinav Hospital",
+      "lat": 12.975749,
+      "lng": 77.553782,
+      "osmId": "node/7572526762"
+    },
+    {
+      "kind": "hospital",
+      "name": "ESIC Hospital",
+      "lat": 12.969301,
+      "lng": 77.631754,
+      "osmId": "node/7572526767"
+    },
+    {
+      "kind": "hospital",
+      "name": "Lohitha Hospital",
+      "lat": 12.963951,
+      "lng": 77.64308,
+      "osmId": "node/7572526782"
+    },
+    {
+      "kind": "hospital",
+      "name": "Swasthya Hospitals",
+      "lat": 12.954498,
+      "lng": 77.640157,
+      "osmId": "node/7572526801"
+    },
+    {
+      "kind": "hospital",
+      "name": "Unani Hospital",
+      "lat": 12.963318,
+      "lng": 77.579014,
+      "osmId": "node/7576958028"
+    },
+    {
+      "kind": "hospital",
+      "name": "Rahul Maternity & Child Health Centre",
+      "lat": 12.959623,
+      "lng": 77.614682,
+      "osmId": "node/7576958032"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bangaluru Unani Hospital",
+      "lat": 12.94052,
+      "lng": 77.579439,
+      "osmId": "node/7576958033"
+    },
+    {
+      "kind": "hospital",
+      "name": "Medcare Hospital",
+      "lat": 12.953049,
+      "lng": 77.574203,
+      "osmId": "node/7576958037"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sumanjara Hospital",
+      "lat": 12.941744,
+      "lng": 77.560178,
+      "osmId": "node/7576958039"
+    },
+    {
+      "kind": "hospital",
+      "name": "Corporation Hospital",
+      "lat": 12.961345,
+      "lng": 77.560893,
+      "osmId": "node/7576958043"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mitralaya Hospital",
+      "lat": 12.945591,
+      "lng": 77.571286,
+      "osmId": "node/7576958045"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.960949,
+      "lng": 77.561394,
+      "osmId": "node/7576958052"
+    },
+    {
+      "kind": "hospital",
+      "name": "Verna Hospital",
+      "lat": 12.940404,
+      "lng": 77.558036,
+      "osmId": "node/7576958060"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital, Banglore",
+      "lat": 12.958746,
+      "lng": 77.557346,
+      "osmId": "node/7576958061"
+    },
+    {
+      "kind": "hospital",
+      "name": "Royan Maternity & Child Welfare Centre",
+      "lat": 12.960311,
+      "lng": 77.568274,
+      "osmId": "node/7576958062"
+    },
+    {
+      "kind": "hospital",
+      "name": "Alisa Eye Hospital",
+      "lat": 12.96523,
+      "lng": 77.610433,
+      "osmId": "node/7576958064"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.949104,
+      "lng": 77.563226,
+      "osmId": "node/7576958066"
+    },
+    {
+      "kind": "hospital",
+      "name": "Jeevini Sarvodaya Hospital",
+      "lat": 12.941588,
+      "lng": 77.564192,
+      "osmId": "node/7576958068"
+    },
+    {
+      "kind": "hospital",
+      "name": "Mahaveer Ortho Care Speciality Centre",
+      "lat": 12.956968,
+      "lng": 77.569504,
+      "osmId": "node/7576958070"
+    },
+    {
+      "kind": "hospital",
+      "name": "Parameshwari Hospital",
+      "lat": 12.948971,
+      "lng": 77.563543,
+      "osmId": "node/7576958080"
+    },
+    {
+      "kind": "hospital",
+      "name": "Drishti Nethralaya",
+      "lat": 12.942254,
+      "lng": 77.550633,
+      "osmId": "node/7576958083"
+    },
+    {
+      "kind": "hospital",
+      "name": "Furtde Hospital",
+      "lat": 12.965465,
+      "lng": 77.589476,
+      "osmId": "node/7576958084"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manavarthapet Pregnancy Hospital",
+      "lat": 12.970255,
+      "lng": 77.573457,
+      "osmId": "node/7576958086"
+    },
+    {
+      "kind": "hospital",
+      "name": "Trinity Hospital and Heart Foundation",
+      "lat": 12.9435,
+      "lng": 77.579658,
+      "osmId": "node/7576958089"
+    },
+    {
+      "kind": "hospital",
+      "name": "Spandana Heart Centre",
+      "lat": 12.957222,
+      "lng": 77.566486,
+      "osmId": "node/7576958091"
+    },
+    {
+      "kind": "hospital",
+      "name": "Shas Eye Care",
+      "lat": 12.960296,
+      "lng": 77.614714,
+      "osmId": "node/7576958092"
+    },
+    {
+      "kind": "hospital",
+      "name": "Matha Pitha Hospital",
+      "lat": 12.942028,
+      "lng": 77.575634,
+      "osmId": "node/7576958093"
+    },
+    {
+      "kind": "hospital",
+      "name": "ESI Hospital",
+      "lat": 12.972126,
+      "lng": 77.573351,
+      "osmId": "node/7576958095"
+    },
+    {
+      "kind": "hospital",
+      "name": "Herige Hospital",
+      "lat": 12.960972,
+      "lng": 77.56097,
+      "osmId": "node/7576958096"
+    },
+    {
+      "kind": "hospital",
+      "name": "Gleneagles Global Hospitals",
+      "lat": 12.96545,
+      "lng": 77.599904,
+      "osmId": "node/7576958106"
+    },
+    {
+      "kind": "hospital",
+      "name": "Punarjyoti Eye Hospital",
+      "lat": 12.96589,
+      "lng": 77.589928,
+      "osmId": "node/7576958116"
+    },
+    {
+      "kind": "hospital",
+      "name": "Swastik Eye Hospital",
+      "lat": 12.947965,
+      "lng": 77.569639,
+      "osmId": "node/7576958117"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dave Gray Hospital",
+      "lat": 12.945829,
+      "lng": 77.579902,
+      "osmId": "node/7576958118"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr. Rudrappa's Hospital",
+      "lat": 12.96503,
+      "lng": 77.595495,
+      "osmId": "node/7576958120"
+    },
+    {
+      "kind": "hospital",
+      "name": "Endocrine Speciality Centre",
+      "lat": 13.013761,
+      "lng": 77.648529,
+      "osmId": "node/7577248260"
+    },
+    {
+      "kind": "hospital",
+      "name": "Milaan Hospital",
+      "lat": 13.010954,
+      "lng": 77.647642,
+      "osmId": "node/7577248278"
+    },
+    {
+      "kind": "hospital",
+      "name": "Nayanalaya Super Speciality Eye Care Centre",
+      "lat": 13.006795,
+      "lng": 77.571159,
+      "osmId": "node/8188038659"
+    },
+    {
+      "kind": "hospital",
+      "name": "Srinidhi Health Centre",
+      "lat": 13.005821,
+      "lng": 77.572575,
+      "osmId": "node/8188038670"
+    },
+    {
+      "kind": "hospital",
+      "name": "Orthopedic & Eye Care Center",
+      "lat": 13.005493,
+      "lng": 77.571952,
+      "osmId": "node/8188038674"
+    },
+    {
+      "kind": "hospital",
+      "name": "ESI Hospital",
+      "lat": 13.004596,
+      "lng": 77.554003,
+      "osmId": "node/8188038681"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ramani Orthopaedic Hospital",
+      "lat": 13.004431,
+      "lng": 77.578524,
+      "osmId": "node/8188038683"
+    },
+    {
+      "kind": "hospital",
+      "name": "RICH CARE HOMEOPATHY",
+      "lat": 13.001546,
+      "lng": 77.572168,
+      "osmId": "node/8188038691"
+    },
+    {
+      "kind": "hospital",
+      "name": "Poornayu Ayurveda Hospital",
+      "lat": 12.998238,
+      "lng": 77.551173,
+      "osmId": "node/8188038705"
+    },
+    {
+      "kind": "hospital",
+      "name": "Appllo Diagnostic",
+      "lat": 12.998106,
+      "lng": 77.600813,
+      "osmId": "node/8188038706"
+    },
+    {
+      "kind": "hospital",
+      "name": "Supra Diagnostics Spine Care And Ortho Care Hospital",
+      "lat": 12.997,
+      "lng": 77.573004,
+      "osmId": "node/8188038712"
+    },
+    {
+      "kind": "hospital",
+      "name": "K.C.General Hospital",
+      "lat": 12.996024,
+      "lng": 77.569371,
+      "osmId": "node/8188038718"
+    },
+    {
+      "kind": "hospital",
+      "name": "ESIC Model Hospital",
+      "lat": 12.991692,
+      "lng": 77.553901,
+      "osmId": "node/8188038735"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.990505,
+      "lng": 77.556635,
+      "osmId": "node/8188038742"
+    },
+    {
+      "kind": "hospital",
+      "name": "Esi Hospital Bangalore",
+      "lat": 12.990498,
+      "lng": 77.553092,
+      "osmId": "node/8188038743"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.984496,
+      "lng": 77.55518,
+      "osmId": "node/8188038786"
+    },
+    {
+      "kind": "police",
+      "name": "Police Station",
+      "lat": 12.996563,
+      "lng": 77.642578,
+      "osmId": "node/9783706519"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ayaans Hospital",
+      "lat": 12.978262,
+      "lng": 77.643589,
+      "osmId": "node/11272209797"
+    },
+    {
+      "kind": "hospital",
+      "name": "NIMHANS Department Of Psychiatric and Neuro Rehabilitation",
+      "lat": 12.940052,
+      "lng": 77.595477,
+      "osmId": "node/11295071515"
+    },
+    {
+      "kind": "hospital",
+      "name": "NIMHANS Physiotherapy Center",
+      "lat": 12.940204,
+      "lng": 77.595472,
+      "osmId": "node/11295246682"
+    },
+    {
+      "kind": "police",
+      "name": "NIMHANS Police Outpost",
+      "lat": 12.940615,
+      "lng": 77.594921,
+      "osmId": "node/11295829642"
+    },
+    {
+      "kind": "hospital",
+      "name": "Span Health Center",
+      "lat": 12.977445,
+      "lng": 77.62713,
+      "osmId": "node/11684501144"
+    },
+    {
+      "kind": "hospital",
+      "name": "Uvin Care Hospital",
+      "lat": 12.977835,
+      "lng": 77.628284,
+      "osmId": "node/11710491602"
+    },
+    {
+      "kind": "hospital",
+      "name": "Aspire Hospital",
+      "lat": 12.997168,
+      "lng": 77.614588,
+      "osmId": "node/11853321328"
+    },
+    {
+      "kind": "hospital",
+      "name": "PMC Hospital",
+      "lat": 13.006505,
+      "lng": 77.554501,
+      "osmId": "node/11965775664"
+    },
+    {
+      "kind": "hospital",
+      "name": "New Varalakshmi Hospital",
+      "lat": 12.998838,
+      "lng": 77.555096,
+      "osmId": "node/11982389397"
+    },
+    {
+      "kind": "hospital",
+      "name": "Apollo Cradle Children's Hospital",
+      "lat": 13.002768,
+      "lng": 77.553629,
+      "osmId": "node/12103684982"
+    },
+    {
+      "kind": "hospital",
+      "name": "Netradhama",
+      "lat": 12.99743,
+      "lng": 77.551029,
+      "osmId": "node/12240737170"
+    },
+    {
+      "kind": "hospital",
+      "name": "St Philomenas Hospital OPD Building",
+      "lat": 12.965851,
+      "lng": 77.610901,
+      "osmId": "node/12389587601"
+    },
+    {
+      "kind": "hospital",
+      "name": "Gawai Hospital",
+      "lat": 12.996274,
+      "lng": 77.607569,
+      "osmId": "node/12460939644"
+    },
+    {
+      "kind": "hospital",
+      "name": "H Siddiah Referral Hospital",
+      "lat": 12.956906,
+      "lng": 77.58244,
+      "osmId": "node/12541779301"
+    },
+    {
+      "kind": "police",
+      "name": "Cubbon Park Traffic Police Station",
+      "lat": 12.976005,
+      "lng": 77.598112,
+      "osmId": "node/12670396699"
+    },
+    {
+      "kind": "hospital",
+      "name": "Jindal Charitable Hospital",
+      "lat": 12.993725,
+      "lng": 77.553972,
+      "osmId": "node/12676261338"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hosmat Hospitals",
+      "lat": 12.964473,
+      "lng": 77.614302,
+      "osmId": "node/12737013801"
+    },
+    {
+      "kind": "hospital",
+      "name": "Big Hospitals",
+      "lat": 12.940505,
+      "lng": 77.584868,
+      "osmId": "node/12995318310"
+    },
+    {
+      "kind": "police",
+      "name": "Cybercrime Police Station",
+      "lat": 12.990375,
+      "lng": 77.592951,
+      "osmId": "node/13381419281"
+    },
+    {
+      "kind": "hospital",
+      "name": "Healing Hands Clinic - Indiranagar, Bengaluru",
+      "lat": 12.978309,
+      "lng": 77.64262,
+      "osmId": "node/13817232442"
+    },
+    {
+      "kind": "hospital",
+      "name": "Chinmaya Mission Hospital",
+      "lat": 12.977934,
+      "lng": 77.646188,
+      "osmId": "way/35133587"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bangalore Medical College Hospitals",
+      "lat": 12.9623,
+      "lng": 77.573435,
+      "osmId": "way/37338859"
+    },
+    {
+      "kind": "hospital",
+      "name": "St Marthas Hospital",
+      "lat": 12.970818,
+      "lng": 77.585743,
+      "osmId": "way/38542913"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vydehi Superspeciality Hospital",
+      "lat": 12.968155,
+      "lng": 77.595042,
+      "osmId": "way/38750705"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bhagwan Mahaveer Jain Hospital",
+      "lat": 12.991488,
+      "lng": 77.595299,
+      "osmId": "way/45185764"
+    },
+    {
+      "kind": "hospital",
+      "name": "Bowring and Lady Curzon Hospitals",
+      "lat": 12.983011,
+      "lng": 77.604712,
+      "osmId": "way/45444044"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sir Haji Ismail Gosha Sait Hospital",
+      "lat": 12.983717,
+      "lng": 77.599792,
+      "osmId": "way/52063534"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Veterinary Hospital",
+      "lat": 12.964153,
+      "lng": 77.567695,
+      "osmId": "way/53849361"
+    },
+    {
+      "kind": "hospital",
+      "name": "Railways Hospital",
+      "lat": 12.979835,
+      "lng": 77.565111,
+      "osmId": "way/53859295"
+    },
+    {
+      "kind": "hospital",
+      "name": "ESI Hospital",
+      "lat": 12.971348,
+      "lng": 77.636724,
+      "osmId": "way/59358741"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sparsh Hospital For Advanced Surgeries, Bengaluru Urban",
+      "lat": 12.983334,
+      "lng": 77.594536,
+      "osmId": "way/124760551"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manipal Hospital, Bengaluru Urban",
+      "lat": 12.958707,
+      "lng": 77.64903,
+      "osmId": "way/133061664"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manipal Hospital",
+      "lat": 12.958578,
+      "lng": 77.648141,
+      "osmId": "way/135262255"
+    },
+    {
+      "kind": "hospital",
+      "name": "Indiranagar Government Hospital",
+      "lat": 12.982924,
+      "lng": 77.644697,
+      "osmId": "way/135266042"
+    },
+    {
+      "kind": "hospital",
+      "name": "Isolation Hospital",
+      "lat": 12.983926,
+      "lng": 77.643619,
+      "osmId": "way/135266057"
+    },
+    {
+      "kind": "hospital",
+      "name": "Epidemic Disesase Hospital",
+      "lat": 12.986415,
+      "lng": 77.643759,
+      "osmId": "way/135270813"
+    },
+    {
+      "kind": "hospital",
+      "name": "Employees' State Insurance Corporation Model Hospital",
+      "lat": 12.990953,
+      "lng": 77.553458,
+      "osmId": "way/138697265"
+    },
+    {
+      "kind": "hospital",
+      "name": "Hosmat Hospital",
+      "lat": 12.969125,
+      "lng": 77.613323,
+      "osmId": "way/148065730"
+    },
+    {
+      "kind": "hospital",
+      "name": "Victoria Hospital",
+      "lat": 12.963496,
+      "lng": 77.573695,
+      "osmId": "way/150350476"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dasappa Maternity Hospital",
+      "lat": 12.964348,
+      "lng": 77.584526,
+      "osmId": "way/161984945"
+    },
+    {
+      "kind": "police",
+      "name": "Central Police Station",
+      "lat": 12.96013,
+      "lng": 77.572062,
+      "osmId": "way/166769940"
+    },
+    {
+      "kind": "police",
+      "name": "Halasuru Gate Traffic Police Station",
+      "lat": 12.966542,
+      "lng": 77.587016,
+      "osmId": "way/208827398"
+    },
+    {
+      "kind": "police",
+      "name": "CID Office",
+      "lat": 12.981421,
+      "lng": 77.585536,
+      "osmId": "way/208827412"
+    },
+    {
+      "kind": "police",
+      "name": "Srirampura Police Station",
+      "lat": 12.99005,
+      "lng": 77.564937,
+      "osmId": "way/271785239"
+    },
+    {
+      "kind": "hospital",
+      "name": "Sreerampura Referal Hospital",
+      "lat": 12.990743,
+      "lng": 77.564908,
+      "osmId": "way/271786067"
+    },
+    {
+      "kind": "hospital",
+      "name": "Fortis Hospitals Limited, Bengaluru Urban",
+      "lat": 12.988493,
+      "lng": 77.59455,
+      "osmId": "way/325436710"
+    },
+    {
+      "kind": "hospital",
+      "name": "Milann Fertility Center",
+      "lat": 12.978801,
+      "lng": 77.638085,
+      "osmId": "way/331365081"
+    },
+    {
+      "kind": "police",
+      "name": "Additional Director General of Police",
+      "lat": 12.977923,
+      "lng": 77.601028,
+      "osmId": "way/332907587"
+    },
+    {
+      "kind": "hospital",
+      "name": "Leprosy Hospital",
+      "lat": 12.974455,
+      "lng": 77.564022,
+      "osmId": "way/337987686"
+    },
+    {
+      "kind": "hospital",
+      "name": "Annasawmy Mudaliar General Hospital",
+      "lat": 12.99998,
+      "lng": 77.614499,
+      "osmId": "way/345954862"
+    },
+    {
+      "kind": "hospital",
+      "name": "Arth Ayurveda World",
+      "lat": 12.968528,
+      "lng": 77.645775,
+      "osmId": "way/345964025"
+    },
+    {
+      "kind": "hospital",
+      "name": "Indicus",
+      "lat": 13.014609,
+      "lng": 77.646456,
+      "osmId": "way/346521829"
+    },
+    {
+      "kind": "hospital",
+      "name": "Fortis La Femme Hospital",
+      "lat": 12.965745,
+      "lng": 77.609716,
+      "osmId": "way/346537092"
+    },
+    {
+      "kind": "hospital",
+      "name": "Shyamala Hospital",
+      "lat": 12.971427,
+      "lng": 77.627494,
+      "osmId": "way/346711854"
+    },
+    {
+      "kind": "hospital",
+      "name": "Abhaya Hospital",
+      "lat": 12.94628,
+      "lng": 77.594784,
+      "osmId": "way/347074890"
+    },
+    {
+      "kind": "hospital",
+      "name": "MS Diabetes Speciality Center",
+      "lat": 12.980711,
+      "lng": 77.646011,
+      "osmId": "way/347120731"
+    },
+    {
+      "kind": "hospital",
+      "name": "BBMP Maternity Hospital",
+      "lat": 12.949198,
+      "lng": 77.596808,
+      "osmId": "way/347167749"
+    },
+    {
+      "kind": "hospital",
+      "name": "Ramakrishna Clinic",
+      "lat": 12.978694,
+      "lng": 77.574461,
+      "osmId": "way/347175871"
+    },
+    {
+      "kind": "police",
+      "name": "S.J. Park Police",
+      "lat": 12.960948,
+      "lng": 77.58313,
+      "osmId": "way/347425037"
+    },
+    {
+      "kind": "hospital",
+      "name": "Apollo Hospital",
+      "lat": 12.988342,
+      "lng": 77.572698,
+      "osmId": "way/347485349"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vagus Super Speciality Hospital",
+      "lat": 13.008477,
+      "lng": 77.568422,
+      "osmId": "way/348827364"
+    },
+    {
+      "kind": "hospital",
+      "name": "Halasuru Referal Hospital",
+      "lat": 12.973692,
+      "lng": 77.626677,
+      "osmId": "way/369295552"
+    },
+    {
+      "kind": "police",
+      "name": "Halasuru Police Station",
+      "lat": 12.974799,
+      "lng": 77.625265,
+      "osmId": "way/369295553"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manipal Hospital",
+      "lat": 12.988208,
+      "lng": 77.592157,
+      "osmId": "way/371602983"
+    },
+    {
+      "kind": "hospital",
+      "name": "BBMP Primary Health Center",
+      "lat": 12.959154,
+      "lng": 77.646448,
+      "osmId": "way/372545827"
+    },
+    {
+      "kind": "hospital",
+      "name": "The Fracture and Orthopaedic Clinic",
+      "lat": 13.008174,
+      "lng": 77.563464,
+      "osmId": "way/398113412"
+    },
+    {
+      "kind": "hospital",
+      "name": "CSI Hospital",
+      "lat": 12.991305,
+      "lng": 77.601131,
+      "osmId": "way/400480962"
+    },
+    {
+      "kind": "hospital",
+      "name": "Government Hospital",
+      "lat": 12.949023,
+      "lng": 77.619925,
+      "osmId": "way/401993917"
+    },
+    {
+      "kind": "police",
+      "name": "Ashok Nagar Police Station",
+      "lat": 12.971632,
+      "lng": 77.610204,
+      "osmId": "way/403473919"
+    },
+    {
+      "kind": "hospital",
+      "name": "Command Hospital (Air Force)",
+      "lat": 12.963877,
+      "lng": 77.627935,
+      "osmId": "way/478206073"
+    },
+    {
+      "kind": "hospital",
+      "name": "St. Philomena's Hospital",
+      "lat": 12.964957,
+      "lng": 77.611137,
+      "osmId": "way/487956103"
+    },
+    {
+      "kind": "hospital",
+      "name": "HealthCare Global Enterprises Ltd",
+      "lat": 12.963774,
+      "lng": 77.58968,
+      "osmId": "way/509638758"
+    },
+    {
+      "kind": "hospital",
+      "name": "Al-Ameen Hospital",
+      "lat": 12.989887,
+      "lng": 77.59426,
+      "osmId": "way/512626192"
+    },
+    {
+      "kind": "hospital",
+      "name": "St. Theresa's Hospital",
+      "lat": 13.00675,
+      "lng": 77.552939,
+      "osmId": "way/513532062"
+    },
+    {
+      "kind": "hospital",
+      "name": "Life Hospital",
+      "lat": 12.975618,
+      "lng": 77.647061,
+      "osmId": "way/535587224"
+    },
+    {
+      "kind": "hospital",
+      "name": "Agadi Hospital",
+      "lat": 12.949202,
+      "lng": 77.597794,
+      "osmId": "way/639010019"
+    },
+    {
+      "kind": "hospital",
+      "name": "BMS Hospital",
+      "lat": 12.941336,
+      "lng": 77.567468,
+      "osmId": "way/687319732"
+    },
+    {
+      "kind": "police",
+      "name": "Sadhashivanagar Police Station",
+      "lat": 13.014966,
+      "lng": 77.572487,
+      "osmId": "way/772835104"
+    },
+    {
+      "kind": "police",
+      "name": "High Grounds Police Station",
+      "lat": 12.990059,
+      "lng": 77.592724,
+      "osmId": "way/775169696"
+    },
+    {
+      "kind": "police",
+      "name": "Cyber Crime Police Station",
+      "lat": 12.984089,
+      "lng": 77.594723,
+      "osmId": "way/782014099"
+    },
+    {
+      "kind": "police",
+      "name": "Commisioner of Police",
+      "lat": 12.984479,
+      "lng": 77.59464,
+      "osmId": "way/782014100"
+    },
+    {
+      "kind": "hospital",
+      "name": "JC Nagar Municipal Hospital",
+      "lat": 13.009931,
+      "lng": 77.594122,
+      "osmId": "way/796374051"
+    },
+    {
+      "kind": "hospital",
+      "name": "Manipal Hospital Yeshwantpur",
+      "lat": 13.014294,
+      "lng": 77.556078,
+      "osmId": "way/1013443903"
+    },
+    {
+      "kind": "police",
+      "name": "Department of Prisons & Correctional Services",
+      "lat": 12.980265,
+      "lng": 77.581507,
+      "osmId": "way/1081215245"
+    },
+    {
+      "kind": "hospital",
+      "name": "Charaka Super Speciality Hospital",
+      "lat": 12.989639,
+      "lng": 77.60226,
+      "osmId": "way/1083566607"
+    },
+    {
+      "kind": "police",
+      "name": "Adugodi Traffic Police Station",
+      "lat": 12.941567,
+      "lng": 77.60876,
+      "osmId": "way/1084382246"
+    },
+    {
+      "kind": "police",
+      "name": "Superintendent of Police",
+      "lat": 12.989582,
+      "lng": 77.592027,
+      "osmId": "way/1091543251"
+    },
+    {
+      "kind": "police",
+      "name": "Koramangala Police Station",
+      "lat": 12.941098,
+      "lng": 77.621411,
+      "osmId": "way/1099882755"
+    },
+    {
+      "kind": "police",
+      "name": "Pulakeshi Nagar Police Station",
+      "lat": 12.999347,
+      "lng": 77.619613,
+      "osmId": "way/1107016495"
+    },
+    {
+      "kind": "hospital",
+      "name": "Suguna Hospital",
+      "lat": 12.98823,
+      "lng": 77.560039,
+      "osmId": "way/1141353122"
+    },
+    {
+      "kind": "hospital",
+      "name": "Dr Agarwal's Eye Hospital",
+      "lat": 12.9569,
+      "lng": 77.60476,
+      "osmId": "way/1149213001"
+    },
+    {
+      "kind": "police",
+      "name": "Viveknagar Police Station",
+      "lat": 12.951868,
+      "lng": 77.622351,
+      "osmId": "way/1153736764"
+    },
+    {
+      "kind": "police",
+      "name": "Shivajinagar Traffic Police Station",
+      "lat": 12.987968,
+      "lng": 77.60355,
+      "osmId": "way/1157218004"
+    },
+    {
+      "kind": "hospital",
+      "name": "BBMP Hospital",
+      "lat": 12.994988,
+      "lng": 77.593786,
+      "osmId": "way/1195581196"
+    },
+    {
+      "kind": "police",
+      "name": "DJ Halli Police Station",
+      "lat": 13.011415,
+      "lng": 77.613093,
+      "osmId": "way/1202598212"
+    },
+    {
+      "kind": "hospital",
+      "name": "Brains Super Speciality Hospital",
+      "lat": 12.947827,
+      "lng": 77.592481,
+      "osmId": "way/1257327546"
+    },
+    {
+      "kind": "hospital",
+      "name": "Safa Medicure Hospital",
+      "lat": 12.944739,
+      "lng": 77.596416,
+      "osmId": "way/1298074067"
+    },
+    {
+      "kind": "police",
+      "name": "Wilson Garden Police Station",
+      "lat": 12.950184,
+      "lng": 77.59612,
+      "osmId": "way/1307025478"
+    },
+    {
+      "kind": "hospital",
+      "name": "Rangadore Memorial Hospital",
+      "lat": 12.953891,
+      "lng": 77.571146,
+      "osmId": "way/1307949928"
+    },
+    {
+      "kind": "hospital",
+      "name": "Trustwell Hospitals",
+      "lat": 12.960654,
+      "lng": 77.58404,
+      "osmId": "way/1311064558"
+    },
+    {
+      "kind": "police",
+      "name": "Basavangudi Police Station",
+      "lat": 12.942187,
+      "lng": 77.574333,
+      "osmId": "way/1330344687"
+    },
+    {
+      "kind": "police",
+      "name": "Subramanyanagar Police Station",
+      "lat": 13.003374,
+      "lng": 77.553759,
+      "osmId": "way/1370050102"
+    },
+    {
+      "kind": "police",
+      "name": "Bharthinagar Police Station",
+      "lat": 12.991198,
+      "lng": 77.612084,
+      "osmId": "way/1377007431"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vignan Hospital",
+      "lat": 12.943864,
+      "lng": 77.596922,
+      "osmId": "way/1432018658"
+    },
+    {
+      "kind": "hospital",
+      "name": "Vanivilas Women and Children Hospital",
+      "lat": 12.961469,
+      "lng": 77.573689,
+      "osmId": "relation/2025893"
+    },
+    {
+      "kind": "hospital",
+      "name": "Minto Eye Hospital",
+      "lat": 12.961073,
+      "lng": 77.572289,
+      "osmId": "relation/2025895"
+    }
+  ]
+}

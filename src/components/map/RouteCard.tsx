@@ -20,7 +20,7 @@ export const RouteCard: React.FC<RouteCardProps> = ({route,isSelected,sample,onS
   return <article className="sp-route" style={{borderColor:isSelected?color:undefined}} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
     <button className="sp-choice" aria-pressed={isSelected} onClick={onSelect}>
       <strong><i style={{background:color}}/>{route.name}</strong><b style={{color}}>{route.duration}</b>
-      <span>{route.distance} · {scored ? route.safetyScore+'/100 safety' : 'Safety data unavailable'}</span>
+      <span>{route.distance} · {scored ? route.safetyScore+(route.dataStatus==='LIMITED_DATA'?'/100 partial evidence':'/100 safety') : 'Safety data unavailable'}</span>
       <span>{isSelected?'✓ Selected':'Choose'}</span>
     </button>
     <p className="sp-evidence">Coverage: {typeof route.safetyDataCoverage === 'number' ? Math.round(route.safetyDataCoverage*100)+'%' : 'Unavailable'} · Confidence: {route.dataStatus === 'UNAVAILABLE' ? 'Unavailable' : typeof route.confidenceScore === 'number' ? route.confidenceScore+'%' : 'Unavailable'}</p>

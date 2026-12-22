@@ -99,7 +99,7 @@ export const MapPage: React.FC = () => {
     
     try {
       await simulate(originCoords[0], originCoords[1], destCoords[0], destCoords[1], {
-        departureTime: '23:00' // Send correct schema for backend
+        departureTime: (()=>{const d=new Date();d.setHours(23,0,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.toISOString();})()
       });
       showToast('Simulation Complete', 'Review the predicted safety impact.', 'success');
     } catch (e) {

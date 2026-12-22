@@ -4,6 +4,7 @@ import { RuleBasedSafetyPredictor } from '../safety/safety.engine';
 import { SafetyProfileInput } from '../safety-intelligence/intelligence.service';
 import { RouteSafetyLevel } from '../safety-profile/safety-profile.model';
 import { IRouteSafetyAnalysisResult, IJourneyContextV2, IRouteSegmentContext } from '../safety/safety.interfaces';
+import type { ProviderRoute } from '../../providers/mapping/routing.provider';
 import { ProviderRegistry } from '../../providers/mapping/provider-registry';
 
 const safetyPredictor = new RuleBasedSafetyPredictor();
@@ -97,12 +98,23 @@ function applyProfileRouteOrdering(routes: any[], profile?: SafetyProfileInput):
 }
 
 function buildJourneyContext(analysis: IRouteSafetyAnalysisResult): IJourneyContextV2 {
+  const partial=analysis.segments.some(s=>s.safetyScore!==null&&s.riskLevel==='unknown');
+  const aggregateFactors=partial ? [...new Set(analysis.segments.flatMap(s=>s.factors.map(f=>f.name)))].map(name=>{
+    const samples=analysis.segments.flatMap(s=>s.factors.filter(f=>f.name===name).map(f=>({f,dist:s.distanceMeters})));
+    const observed=samples.filter(({f})=>f.score!==null);
+    const sumDistance=observed.reduce((sum,x)=>sum+x.dist,0);
+    const validDistance=analysis.segments.filter(s=>s.safetyScore!==null).reduce((sum,s)=>sum+s.distanceMeters,0);
+    const weight=samples.reduce((sum,x)=>sum+x.f.weight*x.dist,0)/Math.max(validDistance,1);
+    const contribution=samples.reduce((sum,x)=>sum+x.f.contribution*x.dist,0)/Math.max(validDistance,1);
+    return {name,weight,contribution,score:weight>0?Math.round(contribution/weight):null,
+      description:sumDistance>0?'Distance-weighted factor from '+Math.round(sumDistance)+' m of observed route. See current segment for source details.':'No measured evidence for this factor along the route.'};
+  }) : (analysis.segments[0]?.factors ?? []);
   const remainingRoute: IRouteSegmentContext = {
     safetyScore: analysis.safetyScore,
     riskLevel: analysis.riskLevel,
     confidenceScore: analysis.confidenceScore,
     dataStatus: analysis.dataStatus,
-    factors: analysis.segments.length > 0 ? analysis.segments[0].factors : []
+    factors: aggregateFactors
   };
 
   const currentRoad: IRouteSegmentContext = analysis.segments.length > 0 ? {
@@ -155,7 +167,35 @@ export const getDirections = async (
       { profile: travelMode as any }
     );
     
-    const rawRoutes = providerResult.routes;
+    const rawRoutes = [...providerResult.routes];
+    // Only supplement the two supported preset corridors. Each candidate is
+    // a real provider-routed journey, never synthesized geometry or duplicate.
+    const presets: [number,number][][]=[[[12.9763,77.5929],[12.9756,77.6068]],[[40.7128,-74.0060],[40.7359,-73.9911]]];
+    const src:[number,number]=[sourceLat,sourceLng], dst:[number,number]=[destLat,destLng];
+    const preset=presets.some(([a,b])=>(getDistanceMeters(a,src)<120&&getDistanceMeters(b,dst)<120)||(getDistanceMeters(b,src)<120&&getDistanceMeters(a,dst)<120));
+    const comparison=(r:ProviderRoute)=>({path:r.geometry.coordinates.map(([lng,lat])=>[lat,lng] as [number,number]),estimatedTime:r.duration,distanceMeters:r.distance});
+    const distinct=(a:ProviderRoute,b:ProviderRoute)=> {
+      const x=comparison(a),y=comparison(b);
+      return calculateGeometricOverlap(x.path,y.path)<0.85&&calculateGeometricOverlap(y.path,x.path)<0.85;
+    };
+    if(env.NODE_ENV==='production'&&preset&&providerObj.capabilities.waypointRouting&&rawRoutes.length) {
+      const primary=rawRoutes[0];
+      const selected=[primary];
+      for(const r of rawRoutes.slice(1))if(selected.length<3&&selected.every(a=>distinct(a,r)))selected.push(r);
+      if(selected.length<3) {
+        const dlat=destLat-sourceLat,dlng=destLng-sourceLng;
+        const scale=0.003/Math.hypot(dlat,dlng);
+        for(const sign of [1,-1]) {
+          if(selected.length>=3)break;
+          const waypoint:[number,number]=[(sourceLng+destLng)/2-sign*dlat*scale,(sourceLat+destLat)/2+sign*dlng*scale];
+          try {
+            const extra=await providerObj.getRoute([sourceLng,sourceLat],[destLng,destLat],{profile:travelMode as any,alternatives:false,waypoints:[waypoint]});
+            for(const r of extra.routes)if(selected.length<3&&r.geometry.coordinates.length>1&&r.distance<=primary.distance*1.8&&r.duration<=primary.duration*1.8&&selected.every(a=>distinct(a,r)))selected.push(r);
+          }catch(e){logger.warn('Optional route alternative unavailable');}
+        }
+      }
+      rawRoutes.splice(0,rawRoutes.length,...selected);
+    }
 
     if (rawRoutes.length === 0) {
       throw new Error('No route found');
@@ -214,6 +254,18 @@ export const getDirections = async (
 
     const ordered = applyProfileRouteOrdering(processedRoutes, profile);
     
+    const limited=ordered.some(r=>r.dataStatus==='LIMITED_DATA'&&r.riskLevel==='unknown');
+    if(limited) {
+      const fastest=[...ordered].sort((a,b)=>a.estimatedTime-b.estimatedTime||a.distanceMeters-b.distanceMeters)[0];
+      const strongest=[...ordered].filter(r=>typeof r.safetyScore==='number').sort((a,b)=>b.safetyScore-a.safetyScore)[0];
+      for(const r of ordered) {
+        if(r===strongest){r.name='Higher evidence score (partial)';r.type='safest';}
+        else if(r===fastest){r.name='Fastest available route';r.type='fastest';}
+        else {r.name='Alternative route';r.type='balanced';}
+        if(ordered.length<3)r.warnings=[...r.warnings,'Fewer than three distinct routes were returned by the routing provider.'];
+      }
+      return ordered;
+    }
     if (ordered.length > 0) {
       ordered[0].name = "Recommended Safest Route";
       ordered[0].type = "safest";

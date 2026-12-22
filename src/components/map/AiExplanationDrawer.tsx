@@ -10,14 +10,15 @@ const SegmentCard = ({ title, segment, icon: Icon }: { title: string, segment?: 
   if (!segment) return null;
 
   const getSignalColor = () => {
-    if (segment.dataStatus === 'UNAVAILABLE') return 'text-slate-500 bg-slate-500/10 border-slate-500/20';
+    if (segment.dataStatus !== 'SUFFICIENT_DATA' || segment.riskLevel === 'unknown') return 'text-slate-500 bg-slate-500/10 border-slate-500/20';
     if (segment.riskLevel?.toLowerCase() === 'low') return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
     if (segment.riskLevel?.toLowerCase() === 'medium') return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
     return 'text-red-500 bg-red-500/10 border-red-500/20';
   };
 
   const getSignalText = () => {
-    if (segment.dataStatus === 'UNAVAILABLE') return 'Data Limited';
+    if (typeof segment.safetyScore !== 'number') return 'Unavailable';
+    if (segment.dataStatus === 'LIMITED_DATA' || segment.riskLevel === 'unknown') return segment.safetyScore + '/100 · Partial evidence';
     if (segment.riskLevel?.toLowerCase() === 'low') return 'Higher Safety Signal';
     if (segment.riskLevel?.toLowerCase() === 'medium') return 'Moderate Safety Signal';
     return 'Lower Safety Signal';
@@ -36,7 +37,7 @@ const SegmentCard = ({ title, segment, icon: Icon }: { title: string, segment?: 
 
       {segment.factors && segment.factors.length > 0 && (
         <div className="pt-1">
-          {segment.factors.slice(0, 2).map((factor, idx) => (
+          {segment.factors.filter(f=>typeof f.score==='number').slice(0, 3).map((factor, idx) => (
             <p key={idx} className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 leading-tight mb-0.5">
               • {factor.name}
             </p>
@@ -64,7 +65,7 @@ export const AiExplanationDrawer: React.FC<AiExplanationDrawerProps> = ({ route 
               AI Safety Intelligence
             </h4>
             <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              Coverage: {route.safetyDataCoverage !== undefined ? Math.round(route.safetyDataCoverage * 100)+'%' : 'Unavailable'} • Confidence: {route.confidenceScore}%
+              Coverage: {typeof route.safetyDataCoverage === 'number' ? Math.round(route.safetyDataCoverage * 100)+'%' : 'Unavailable'} • Evidence confidence: {typeof route.confidenceScore === 'number' ? route.confidenceScore+'%' : 'Unavailable'}
             </p>
           </div>
         </div>
@@ -80,10 +81,11 @@ export const AiExplanationDrawer: React.FC<AiExplanationDrawerProps> = ({ route 
         ))}
       </div>
 
+      {jc?.currentRoad?.factors?.length ? <details className="text-xs text-slate-600 dark:text-slate-300"><summary className="cursor-pointer font-semibold">Evidence sources and limitations</summary>{jc.currentRoad.factors.map((factor,i)=><p key={i} className="mt-2"><strong>{factor.name}:</strong> {factor.description}</p>)}</details> : null}
       {jc && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <SegmentCard title="Current Road" segment={jc.currentRoad} icon={Navigation} />
-          <SegmentCard title="Upcoming (500m)" segment={jc.upcomingRoad} icon={Activity} />
+          <SegmentCard title="Upcoming Segment" segment={jc.upcomingRoad} icon={Activity} />
           <SegmentCard title="Remaining Route" segment={jc.remainingRoute} icon={Map} />
         </div>
       )}

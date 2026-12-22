@@ -408,9 +408,9 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
             {activeRoute && <div className="safepath-map-metrics">
               <div><span>Journey distance</span><strong>{activeRoute.distance || 'Unknown'}</strong></div>
               <div><span>Travel time</span><strong>{activeRoute.duration || 'Unknown'}</strong></div>
-              <div><span>{sampleData ? 'Sample score' : 'Safety signal'}</span><strong>{typeof activeRoute.safetyScore === 'number' ? activeRoute.safetyScore + '/100' : 'Unavailable'}</strong></div>
+              <div><span>{sampleData ? 'Sample score' : activeRoute.dataStatus==='LIMITED_DATA' ? 'Partial evidence score' : 'Safety signal'}</span><strong>{typeof activeRoute.safetyScore === 'number' ? activeRoute.safetyScore + '/100' : 'Unavailable'}</strong></div>
             </div>}
-            <p className="safepath-map-footnote">{sampleData ? 'Illustrative routes and incident locations; not a live safety prediction.' : 'Scores reflect available evidence, not a guarantee of safety.'}</p>
+            <p className="safepath-map-footnote">{sampleData ? 'Illustrative routes and incident locations; not a live safety prediction.' : 'Scores reflect available evidence, not a calibrated risk prediction or guarantee of safety.'}</p>
             {tilesUnavailable && !tileLoaded && <p className="safepath-map-footnote map-warning"><ShieldAlert size={13}/> Base map unavailable. Route geometry is still shown.</p>}
           </div>
           <div className="safepath-map-legend">

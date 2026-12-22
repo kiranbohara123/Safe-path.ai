@@ -1,6 +1,7 @@
 export interface RouteOptions {
   profile?: 'driving' | 'walking' | 'cycling';
   alternatives?: boolean;
+  waypoints?: [number, number][];
 }
 
 export interface RouteGeometry {

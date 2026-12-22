@@ -1,0 +1,10 @@
+# Public evidence snapshots
+Two limited corridors only: Bengaluru Cubbon Park to MG Road Metro and New York City Manhattan City Hall to Union Square. Data are public aggregate counts or named public facilities, not individual crime victim records.
+
+- Bengaluru facilities: OpenStreetMap contributors, snapshot 2026-06-01, ODbL 1.0 ([attribution and license](https://www.openstreetmap.org/copyright)). The JSON derivative facility database is made available under ODbL 1.0; it is separate from the code license. Overpass query selected named nodes, ways and relations with amenity=police/hospital or healthcare=hospital in the recorded bounding box, using center coordinates for areas. Duplicate names/nearby results removed. Locations are map listings, not independently verified.
+- Manhattan facilities: NYC Department of City Planning Facilities Database, June 2026 release, [NYC Open Data](https://data.cityofnewyork.us/d/ji82-xba5). Police and hospital categories, bounding box recorded in JSON.
+- Manhattan complaints: [NYPD complaint data](https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i). Public records aggregated to annual borough totals and coarse cells with at least five recorded female-victim complaints per time bin (2021-2024). Geocoding is incomplete for privacy-sensitive offenses. No exposure denominator or street-level risk labels.
+- Bengaluru crime totals: NCRB and Karnataka police published reports; exact source URLs and counts in JSON. Not road-level or time-bin measurements.
+- No CCTV, validated street lighting, crowd, operating hours or live incident observations. Unavailable factors get no weight, not estimated values.
+
+The server calculates a transparent weighted index using available evidence only; it is NOT a trained crime likelihood predictor. Heuristic confidence describes source completeness and limitations; coverage describes share of route length sampled with at least some evidence. It is not probability of safety or validated model accuracy. Never assert a route is safe based on this index.

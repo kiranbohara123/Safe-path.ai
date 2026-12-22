@@ -27,7 +27,7 @@ export class OsrmRoutingProvider implements IRoutingProvider {
     coords += `;${destination[0]},${destination[1]}`;
 
     // alternatives=3, geometries=geojson, overview=full, steps=true, annotations=duration
-    const url = `${baseUrl}/route/v1/${profile}/${coords}?geometries=geojson&overview=full&alternatives=3&steps=true&annotations=duration`;
+    const url = `${baseUrl}/route/v1/${profile}/${coords}?geometries=geojson&overview=full&alternatives=${options?.alternatives === false ? "false" : "3"}&steps=true&annotations=duration`;
     
     let attempts = 0;
     const maxRetries = env.ROUTING_PROVIDER_RETRY_LIMIT;

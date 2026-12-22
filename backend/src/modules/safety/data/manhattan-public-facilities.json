@@ -1,0 +1,250 @@
+{
+  "source": "NYC Department of City Planning Facilities Database (June 2026 release)",
+  "sourceUrl": "https://data.cityofnewyork.us/d/ji82-xba5",
+  "queryBounds": [
+    40.68,
+    -74.04,
+    40.77,
+    -73.95
+  ],
+  "places": [
+    {
+      "kind": "hospital",
+      "name": "BELLEVUE HOSPITAL CENTER",
+      "lat": 40.739254,
+      "lng": -73.975489,
+      "sourceDataset": "hhc_hospitals"
+    },
+    {
+      "kind": "hospital",
+      "name": "MEMORIAL HOSPITAL FOR CANCER AND ALLIED DISEASES",
+      "lat": 40.764404,
+      "lng": -73.956854,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NEW YORK-PRESBYTERIAN HOSPITAL - NEW YORK WEILL CORNELL CENTER",
+      "lat": 40.764729,
+      "lng": -73.95392,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "ROCKEFELLER UNIVERSITY HOSPITAL",
+      "lat": 40.762914,
+      "lng": -73.956376,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NORTHWELL GREENWICH VILLAGE HOSPITAL",
+      "lat": 40.737728,
+      "lng": -74.000865,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "HOSPITAL FOR SPECIAL SURGERY",
+      "lat": 40.765058,
+      "lng": -73.952561,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "MOUNT SINAI -  BEHAVIORAL HEALTH CENTER",
+      "lat": 40.720688,
+      "lng": -73.991199,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NEW YORK EYE AND EAR INFIRMARY OF MOUNT SINAI",
+      "lat": 40.731883,
+      "lng": -73.984601,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NEW YORK-PRESBYTERIAN/LOWER MANHATTAN HOSPITAL",
+      "lat": 40.710302,
+      "lng": -74.004953,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "BROOKLYN HOSPITAL CENTER - DOWNTOWN CAMPUS",
+      "lat": 40.690638,
+      "lng": -73.977891,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NEW YORK-PRESBYTERIAN DAVID H. KOCH CENTER",
+      "lat": 40.764859,
+      "lng": -73.955865,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NYU LANGONE HOSPITAL - JOSEPH S. AND DIANE H. STEINBERG AMBULATORY CARE CENTER",
+      "lat": 40.690662,
+      "lng": -73.997537,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NYU LANGONE ORTHOPEDIC HOSPITAL",
+      "lat": 40.734398,
+      "lng": -73.982973,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "MOUNT SINAI WEST",
+      "lat": 40.769672,
+      "lng": -73.986801,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "NYU LANGONE HOSPITALS",
+      "lat": 40.741479,
+      "lng": -73.973623,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "hospital",
+      "name": "DAVID H. KOCH CENTER FOR CANCER CARE",
+      "lat": 40.767042,
+      "lng": -73.95104,
+      "sourceDataset": "nysdoh_healthfacilities"
+    },
+    {
+      "kind": "police",
+      "name": "94TH POLICE PRECINCT",
+      "lat": 40.726699,
+      "lng": -73.95318,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD MOUNTED UNIT",
+      "lat": 40.767693,
+      "lng": -73.992137,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "5TH PRECINCT STATION HOUSE",
+      "lat": 40.716188,
+      "lng": -73.997489,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "19TH PRECINCT STATION HOUSE",
+      "lat": 40.767169,
+      "lng": -73.963805,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "108TH PRECINCT POLICE STATION",
+      "lat": 40.743072,
+      "lng": -73.954735,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD 6TH PRECINCT",
+      "lat": 40.734221,
+      "lng": -74.005405,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "ENG 207,LAD 110,BATT 31,DIV 11",
+      "lat": 40.695461,
+      "lng": -73.982824,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD 10TH PRECINCT",
+      "lat": 40.742691,
+      "lng": -73.998654,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD 9TH PRECINCT",
+      "lat": 40.726546,
+      "lng": -73.987827,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "78TH PRECINCT",
+      "lat": 40.680926,
+      "lng": -73.974131,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "MIDTWN NORTH POLICE STATION",
+      "lat": 40.764816,
+      "lng": -73.985188,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "MIDTOWN SOUTH PRECINCT",
+      "lat": 40.753994,
+      "lng": -73.994824,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD 88 PRECINCT STATION HOUSE",
+      "lat": 40.690073,
+      "lng": -73.960558,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "ENG 216, LAD 108, BAT. 35",
+      "lat": 40.70622,
+      "lng": -73.950868,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "1ST PRECINCT POL STAT",
+      "lat": 40.720247,
+      "lng": -74.007089,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "ENGINE 8 LADDER 2 BATTALION 8 AND NYPD 17TH PRECINCT STATION HOUSE",
+      "lat": 40.756911,
+      "lng": -73.970517,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "ENG 15, LAD 18, BAT 4",
+      "lat": 40.716522,
+      "lng": -73.983915,
+      "sourceDataset": "dcp_colp"
+    },
+    {
+      "kind": "police",
+      "name": "NYPD 76TH PRECINCT STATION HOUSE",
+      "lat": 40.683871,
+      "lng": -74.000325,
+      "sourceDataset": "dcp_colp"
+    }
+  ]
+}

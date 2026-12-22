@@ -1,0 +1,39 @@
+{
+  "source": "NCRB Crime in India metropolitan cities Table 3B.1 and Crime in Karnataka 2024 Table 3.1",
+  "sourceUrls": [
+    "https://www.ncrb.mha.gov.in/uploads/2022/July/11/custom/crime-in-india/TABLE-3B.1.pdf",
+    "https://data.opencity.in/dataset/40449a25-7fb3-4e38-91b9-f834af6078e2/resource/b7c71212-9463-4407-ab63-f349403a75b6/download/4f02eaf8-5d55-43d9-9a23-09cd724b5566.pdf#page=317",
+    "https://data.opencity.in/dataset/e2efa3e0-cb3a-4d5b-91ae-e08dcb471267/resource/b3cb3450-13b5-4147-acb8-58159aba89d3/download/crime-in-karnataka_2024-compressed.pdf#page=76"
+  ],
+  "method": "Published annual registered crimes against women totals for Bengaluru city, 2018–2024. 2024 from Karnataka police report. City reporting jurisdiction, not individual roads; no exposure denominator.",
+  "annual": [
+    {
+      "year": 2018,
+      "count": 3427
+    },
+    {
+      "year": 2019,
+      "count": 3486
+    },
+    {
+      "year": 2020,
+      "count": 2730
+    },
+    {
+      "year": 2021,
+      "count": 3127
+    },
+    {
+      "year": 2022,
+      "count": 3924
+    },
+    {
+      "year": 2023,
+      "count": 4870
+    },
+    {
+      "year": 2024,
+      "count": 4748
+    }
+  ]
+}

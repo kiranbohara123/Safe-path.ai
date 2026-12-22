@@ -1,0 +1,191 @@
+{
+  "source": "NYPD Complaint Data Historic (NYC Open Data)",
+  "sourceUrl": "https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i",
+  "method": "Manhattan reported complaints with recorded female victim sex; annual reporting year 2018–2024. Local cells reports 2021–2024 inclusive, floor(latitude*100), floor(longitude*100), minimum 5 per time bin, day 06:00–17:59 and night 18:00–05:59 reported occurrence time. Approximate one-kilometre resolution. No individual records. Some offenses lack coordinates for privacy; no footfall exposure data.",
+  "annual": [
+    {
+      "year": 2018,
+      "count": 39441
+    },
+    {
+      "year": 2019,
+      "count": 39695
+    },
+    {
+      "year": 2020,
+      "count": 32291
+    },
+    {
+      "year": 2021,
+      "count": 36355
+    },
+    {
+      "year": 2022,
+      "count": 41193
+    },
+    {
+      "year": 2023,
+      "count": 42347
+    },
+    {
+      "year": 2024,
+      "count": 41074
+    }
+  ],
+  "cells": [
+    {
+      "latCell": 4070,
+      "lngCell": -7402,
+      "all": 1100,
+      "day": 742,
+      "night": 358
+    },
+    {
+      "latCell": 4070,
+      "lngCell": -7401,
+      "all": 1225,
+      "day": 748,
+      "night": 477
+    },
+    {
+      "latCell": 4070,
+      "lngCell": -7400,
+      "all": 275,
+      "day": 132,
+      "night": 143
+    },
+    {
+      "latCell": 4071,
+      "lngCell": -7402,
+      "all": 813,
+      "day": 553,
+      "night": 260
+    },
+    {
+      "latCell": 4071,
+      "lngCell": -7401,
+      "all": 1979,
+      "day": 1361,
+      "night": 618
+    },
+    {
+      "latCell": 4071,
+      "lngCell": -7400,
+      "all": 3792,
+      "day": 2240,
+      "night": 1552
+    },
+    {
+      "latCell": 4071,
+      "lngCell": -7399,
+      "all": 4606,
+      "day": 2594,
+      "night": 2012
+    },
+    {
+      "latCell": 4071,
+      "lngCell": -7398,
+      "all": 1172,
+      "day": 698,
+      "night": 474
+    },
+    {
+      "latCell": 4072,
+      "lngCell": -7402,
+      "all": 114,
+      "day": 69,
+      "night": 45
+    },
+    {
+      "latCell": 4072,
+      "lngCell": -7401,
+      "all": 2064,
+      "day": 1103,
+      "night": 961
+    },
+    {
+      "latCell": 4072,
+      "lngCell": -7400,
+      "all": 2712,
+      "day": 1517,
+      "night": 1195
+    },
+    {
+      "latCell": 4072,
+      "lngCell": -7399,
+      "all": 4016,
+      "day": 1938,
+      "night": 2078
+    },
+    {
+      "latCell": 4072,
+      "lngCell": -7398,
+      "all": 3033,
+      "day": 1850,
+      "night": 1183
+    },
+    {
+      "latCell": 4073,
+      "lngCell": -7402,
+      "all": 38,
+      "day": 21,
+      "night": 17
+    },
+    {
+      "latCell": 4073,
+      "lngCell": -7401,
+      "all": 2995,
+      "day": 1454,
+      "night": 1541
+    },
+    {
+      "latCell": 4073,
+      "lngCell": -7400,
+      "all": 2729,
+      "day": 1686,
+      "night": 1043
+    },
+    {
+      "latCell": 4073,
+      "lngCell": -7399,
+      "all": 3490,
+      "day": 2081,
+      "night": 1409
+    },
+    {
+      "latCell": 4073,
+      "lngCell": -7398,
+      "all": 1026,
+      "day": 624,
+      "night": 402
+    },
+    {
+      "latCell": 4074,
+      "lngCell": -7401,
+      "all": 2271,
+      "day": 1249,
+      "night": 1022
+    },
+    {
+      "latCell": 4074,
+      "lngCell": -7400,
+      "all": 3416,
+      "day": 1960,
+      "night": 1456
+    },
+    {
+      "latCell": 4074,
+      "lngCell": -7399,
+      "all": 3674,
+      "day": 2094,
+      "night": 1580
+    },
+    {
+      "latCell": 4074,
+      "lngCell": -7398,
+      "all": 1865,
+      "day": 1141,
+      "night": 724
+    }
+  ]
+}

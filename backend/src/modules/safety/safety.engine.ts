@@ -14,6 +14,8 @@ import { NightSafetyService } from './night-safety.service';
 import { getTemporalState, TemporalState } from './solar.utils';
 import { createEnvironmentalProvider } from '../safety-intelligence/providers/environmental-context.provider';
 import mongoose from 'mongoose';
+import { env } from '../../config/env';
+import { analyzePublicCorridorEvidence } from './public-corridor-evidence';
 
 export class RuleBasedSafetyPredictor implements ISafetyPredictor {
   // Weights (must sum to 1.0 ideally)
@@ -31,6 +33,11 @@ export class RuleBasedSafetyPredictor implements ISafetyPredictor {
     options?: SafetyAnalysisOptions
   ): Promise<ISafetyAnalysisResult> {
     
+    // Production public source snapshots apply only to the two supported preset corridors.
+    if (env.NODE_ENV === 'production') {
+      const evidence = analyzePublicCorridorEvidence(latitude, longitude, options?.timeOfDay || new Date());
+      if (evidence) return evidence;
+    }
     const radiusInRadians = this.SEARCH_RADIUS_METERS / 6378100;
 
     let policeCount = 0;
@@ -504,16 +511,17 @@ export class RuleBasedSafetyPredictor implements ISafetyPredictor {
 
     const coverage = totalRouteDistance > 0 ? (sumValidDist / totalRouteDistance) : 0;
     let overallDataStatus: DataStatus = 'SUFFICIENT_DATA';
+    const partialEvidence = segments.some(seg => seg.safetyScore !== null && seg.riskLevel === 'unknown');
     
     // Configurable threshold: if < 50% coverage, it's limited
     if (coverage === 0) {
       overallDataStatus = 'UNAVAILABLE';
-    } else if (coverage < 0.5) {
+    } else if (coverage < 0.5 || partialEvidence) {
       overallDataStatus = 'LIMITED_DATA';
     }
 
     let overallRisk: 'low' | 'medium' | 'high' | 'unknown' = 'unknown';
-    if (overallScore !== null) {
+    if (overallScore !== null && !partialEvidence) {
       if (overallScore < 50) overallRisk = 'high';
       else if (overallScore < 75) overallRisk = 'medium';
       else overallRisk = 'low';
@@ -524,7 +532,12 @@ export class RuleBasedSafetyPredictor implements ISafetyPredictor {
     ];
 
     if (overallScore !== null) {
-      summaryExplanations.push(`Higher recent safety signal across the route (${overallScore}).`);
+      if (partialEvidence) {
+        summaryExplanations.push(`Partial public-evidence index: ${overallScore}/100. Coverage measures route length with some evidence, not all factors. Confidence is a heuristic source-completeness indicator; this is not a calibrated prediction of crime or personal safety.`);
+        summaryExplanations.push('Mapped facility locations and published historical complaint trends are real sources; unavailable lighting, crowds and unverified local events are excluded. CCTV is not used.');
+      } else {
+        summaryExplanations.push(`Estimated safety signal across the route (${overallScore}).`);
+      }
     }
 
     return {
