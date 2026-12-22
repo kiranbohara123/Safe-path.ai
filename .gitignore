@@ -39,7 +39,8 @@ dist-ssr
 *.db
 *.dump
 *.bson
-uploads/
+/uploads/
+/backend/uploads/
 backups/
 
 # Build, test and editor output
