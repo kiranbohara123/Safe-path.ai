@@ -4,7 +4,7 @@ const API_URL = '/api/v1';
 
 class SimulationService {
   private activeRequest: AbortController | null = null;
-  private pendingSimulationScenario: any = null;
+  cancel() { this.activeRequest?.abort(); this.activeRequest=null; }
 
   async simulateScenario(
     sourceLat: number,
@@ -15,12 +15,12 @@ class SimulationService {
   ): Promise<SimulationResponse> {
     // Deduplication / Request Cancellation
     if (this.activeRequest) {
-      this.activeRequest.abort('New simulation request initiated.');
+      this.activeRequest.abort();
     }
-    this.activeRequest = new AbortController();
-    
-    // Store pending to detect actual changes (optional deduplication)
-    this.pendingSimulationScenario = scenario;
+    const controller=new AbortController();
+    this.activeRequest=controller;
+    let timedOut=false;
+    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
 
     const token = localStorage.getItem('safepath_token');
     const headers: Record<string, string> = {
@@ -41,7 +41,7 @@ class SimulationService {
           destLng,
           scenario
         }),
-        signal: this.activeRequest.signal
+        signal: controller.signal
       });
 
       if (!response.ok) {
@@ -50,15 +50,18 @@ class SimulationService {
       }
 
       const data = await response.json();
+      if(!data?.data?.scenarioStatus)throw new Error('Simulation returned incomplete data. Please try again.');
       return data.data;
     } catch (error: any) {
+      if(timedOut)throw new Error('The simulation timed out. Please retry.');
       if (error.name === 'AbortError') {
         console.log('Simulation request cancelled');
         throw error;
       }
       throw error;
     } finally {
-      this.activeRequest = null;
+      clearTimeout(timeout);
+      if(this.activeRequest===controller)this.activeRequest = null;
     }
   }
 

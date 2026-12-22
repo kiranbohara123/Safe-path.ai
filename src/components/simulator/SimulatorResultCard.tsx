@@ -23,7 +23,7 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
       <div className="flex justify-between items-center py-1 border-b border-white/5 last:border-0">
         <span className="text-xs text-slate-400">{label}</span>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-slate-500 line-through text-xs">{b}</span>
+          <span className="text-slate-300 text-xs">{b}</span>
           <span className={`font-medium ${isDiff ? 'text-indigo-300' : 'text-white'}`}>{s}</span>
         </div>
       </div>
@@ -34,19 +34,19 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
     <div className="space-y-4">
       <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-3 mb-4">
         <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-indigo-500/20 text-indigo-300 mb-2">Hypothetical</span>
-        <p className="text-sm text-indigo-100">Scenario result — your current route is unchanged.</p>
+        <p className="text-sm text-indigo-100">Scenario result: your current route is unchanged. Scores reflect partial evidence, not calibrated personal risk.</p>
       </div>
 
       <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2">
-        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Route Comparison</h3>
+        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300 mb-3">Route Comparison</h3><p className="text-right text-[11px] text-slate-400">Provider baseline → Hypothetical scenario</p>
         {renderMetric('Estimated time', baseline?.durationSeconds, scenario?.durationSeconds, (v) => `${Math.round(v / 60)} min`)}
-        {renderMetric('Distance', baseline?.distanceMeters, scenario?.distanceMeters, (v) => `${(v / 1609.34).toFixed(1)} mi`)}
-        {renderMetric('Safety score', baseline?.safety.score, scenario?.safety.score)}
-        {renderMetric('Confidence', baseline?.safety.confidence, scenario?.safety.confidence, (v) => `${v}%`)}
-        {renderMetric('Data coverage', baseline?.safety.coverage, scenario?.safety.coverage, (v) => `${v}%`)}
+        {renderMetric('Distance', baseline?.distanceMeters, scenario?.distanceMeters, (v) => `${(v / 1000).toFixed(1)} km`)}
+        {renderMetric('Evidence score', baseline?.safety?.score, scenario?.safety?.score)}
+        {renderMetric('Confidence', baseline?.safety?.confidence, scenario?.safety?.confidence, (v) => `${v}%`)}
+        {renderMetric('Route evidence coverage', baseline?.safety?.coverage, scenario?.safety?.coverage, (v) => `${Math.round(v*100)}%`)}
       </div>
 
-      {differences.length > 0 && (
+      {(differences??[]).length > 0 && (
         <div className="space-y-2">
           <h4 className="text-xs font-bold uppercase text-slate-400">Differences</h4>
           <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4">
@@ -57,7 +57,7 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
         </div>
       )}
 
-      {explanations.length > 0 && (
+      {(explanations??[]).length > 0 && (
         <div className="space-y-2">
           <h4 className="text-xs font-bold uppercase text-slate-400">Analysis</h4>
           <ul className="text-sm text-slate-300 space-y-1 list-disc pl-4">
@@ -68,7 +68,7 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
         </div>
       )}
 
-      {limitations.length > 0 && (
+      {(limitations??[]).length > 0 && (
         <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 mt-4">
           <h4 className="text-xs font-bold uppercase text-amber-500/80 mb-1">Limitations</h4>
           <ul className="text-xs text-amber-200/70 space-y-1 list-disc pl-4">
@@ -80,7 +80,7 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
       )}
 
       {/* Warning regarding Data Status */}
-      {scenario?.safety.dataStatus === 'LIMITED_DATA' && (
+      {scenario?.safety?.dataStatus === 'LIMITED_DATA' && (
         <p className="text-xs text-amber-400 mt-2">Some safety data is limited on this scenario route.</p>
       )}
 
@@ -90,7 +90,7 @@ export const SimulatorResultCard: React.FC<SimulatorResultCardProps> = ({
           disabled={applyLoading}
           className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-sm transition-colors"
         >
-          {applyLoading ? 'Applying...' : 'Apply Scenario'}
+          {applyLoading ? 'Preparing preview...' : 'Keep scenario preview on map'}
         </button>
       </div>
     </div>

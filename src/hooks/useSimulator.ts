@@ -21,6 +21,7 @@ export const useSimulator = () => {
     
     setIsLoading(true);
     setError(null);
+    setSimulationData(null);
     try {
       const data = await simulationService.simulateScenario(
         sourceLat, sourceLng, destLat, destLng, scenario
@@ -72,6 +73,8 @@ export const useSimulator = () => {
   }, [simulationData]);
 
   const reset = useCallback(() => {
+    requestCounter.current++;
+    simulationService.cancel();
     setSimulationData(null);
     setError(null);
     setIsLoading(false);

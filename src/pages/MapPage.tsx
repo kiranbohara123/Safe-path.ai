@@ -38,7 +38,7 @@ import { MOCK_ROUTES } from '../data/mockRoutes';
 import { useSimulator } from '../hooks/useSimulator';
 import { usePredictiveContext } from '../hooks/usePredictiveContext';
 import { PredictiveContextTimeline } from '../components/navigation/PredictiveContextTimeline';
-import { WhatIfSimulator } from '../components/simulator/WhatIfSimulator';
+import { WhatIfSimulator, nextRouteDeparture, routeTimeZone } from '../components/simulator/WhatIfSimulator';
 import { PredictiveSafetyContext } from '../components/map/PredictiveSafetyContext';
 import { NightTransitionBanner } from '../components/map/NightTransitionBanner';
 
@@ -85,37 +85,30 @@ export const MapPage: React.FC = () => {
 
   const { isDetectorActive, toggleThreatDetection } = useThreatDetection();
 
-  const { simulationData, isLoading: isSimulating, simulate, applySimulation, reset: resetSimulation } = useSimulator();
-  const activeContextData = (simulationData?.scenario?.journeyContext || selectedRoute?.journeyContext) as any;
-  const [navStepIndex, setNavStepIndex] = useState(0);
-  const { activeAlerts, authoritativeContext } = usePredictiveContext(activeContextData, navStepIndex);
+  const { simulationData, isLoading: isSimulating, error: simulationError, isStale: simulationStale, simulate, reset: resetSimulation } = useSimulator();
+  const [showWhatIf,setShowWhatIf]=useState(false);
+  const [scenarioInputError,setScenarioInputError]=useState<Error|null>(null);
+  const activeContextData = selectedRoute?.journeyContext as any;
+  const [navStepIndex,setNavStepIndex]=useState(0);
+  const {activeAlerts,authoritativeContext}=usePredictiveContext(activeContextData,navStepIndex);
 
-  const handleSimulate = async () => {
-    if (!selectedRoute) return;
-    showToast('Simulating', 'Running What-If Safety Scenario...', 'info');
-    
-    const originCoords = selectedRoute.coordinates ? selectedRoute.coordinates[0] : mapCenter;
-    const destCoords = selectedRoute.coordinates ? selectedRoute.coordinates[selectedRoute.coordinates.length - 1] : mapCenter;
-    
+  const runScenario=async(time:string,preference:'standard'|'balanced'|'maximum_safety')=>{
+    if(!selectedRoute)return;
+    setScenarioInputError(null);
+    const coords=selectedRoute.coordinates??selectedRoute.path;
+    if(!coords||coords.length<2){setScenarioInputError(new Error('This route has no valid geometry. Calculate a route first.'));return;}
     try {
-      await simulate(originCoords[0], originCoords[1], destCoords[0], destCoords[1], {
-        departureTime: (()=>{const d=new Date();d.setHours(23,0,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.toISOString();})()
-      });
-      showToast('Simulation Complete', 'Review the predicted safety impact.', 'success');
-    } catch (e) {
-      // Error handled by hook, just notify
-    }
+      const departureTime=nextRouteDeparture(time,routeTimeZone(selectedRoute));
+      const a=coords[0],b=coords[coords.length-1];
+      await simulate(a[0],a[1],b[0],b[1],{departureTime,routePreference:preference});
+    }catch(e){if(e instanceof Error&&/local time|departure time/i.test(e.message))setScenarioInputError(e);}
   };
-
-  const handleApplySimulation = async () => {
-    try {
-      await applySimulation();
-      showToast('Simulation Applied', 'Route and safety parameters updated.', 'success');
-      resetSimulation();
-    } catch (err) {
-      // Error handled by hook
-    }
+  const handleSimulate=()=>{
+    if(!selectedRoute)return;
+    resetSimulation();setScenarioInputError(null);setShowWhatIf(true);void runScenario('23:00','balanced');
   };
+  const closeWhatIf=()=>{setShowWhatIf(false);setScenarioInputError(null);resetSimulation();};
+  useEffect(()=>{setShowWhatIf(false);setScenarioInputError(null);resetSimulation();},[selectedRoute?.id,resetSimulation]);
 
   const [showSafetySettings, setShowSafetySettings] = useState(false);
   const [showDashcam, setShowDashcam] = useState(false);
@@ -715,23 +708,13 @@ export const MapPage: React.FC = () => {
               </div>
             )}
 
-            {isSimulating && (
-              <div className="mt-4 p-4 text-center rounded-xl bg-indigo-50 border border-indigo-100">
-                <Navigation className="w-6 h-6 animate-spin text-indigo-500 mx-auto mb-2" />
-                <p className="text-sm font-medium text-indigo-800">Running What-If Scenario...</p>
-                <p className="text-xs text-indigo-600">Simulating journey with night-time predictive model</p>
+            {simulationData?.scenarioStatus==='OK'&&!showWhatIf&&(
+              <div className="mt-3 p-3 rounded-xl border border-indigo-500/50 bg-indigo-950/50 text-sm text-indigo-200">
+                Hypothetical scenario shown in purple on the map. Current route and ride are unchanged.
+                <button className="ml-2 underline font-semibold" onClick={closeWhatIf}>Clear preview</button>
               </div>
             )}
-
-            {simulationData && (
-              <WhatIfSimulator
-                onClose={resetSimulation}
-                onApplySuccess={handleApplySimulation}
-                activeRoute={selectedRoute}
-                mapCenter={mapCenter}
-              />
-            )}
-
+            {showWhatIf&&<WhatIfSimulator onClose={closeWhatIf} onKeepPreview={()=>{setShowWhatIf(false);showToast('Scenario preview shown','Current route and booking remain unchanged.','info');}} activeRoute={selectedRoute} simulationData={simulationData} isLoading={isSimulating} error={scenarioInputError??simulationError} isStale={simulationStale} onSimulate={runScenario}/>}
             <PredictiveContextTimeline alerts={activeAlerts} />
 
             {/* AI Explanation Drawer */}
@@ -798,7 +781,7 @@ export const MapPage: React.FC = () => {
           <button aria-expanded={toolsOpen} onClick={()=>setToolsOpen(!toolsOpen)}><Settings2 size={16}/> {toolsOpen?'Close tools':'Tools'}</button>
           {toolsOpen && <>
           <button
-            onClick={() => setShowAR(true)}
+            onClick={() => setShowAR(true)} aria-label="AR Safe-Walk"
             className="p-3.5 rounded-2xl glass-panel border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:scale-105 transition-all text-xs font-outfit font-bold flex items-center gap-2"
           >
             <Compass className="w-4 h-4" />
@@ -917,7 +900,7 @@ export const MapPage: React.FC = () => {
 
       {/* AR Navigation Overlay */}
       {showAR && (
-        <ARNavigationOverlay onClose={() => setShowAR(false)} />
+        <ARNavigationOverlay onClose={() => setShowAR(false)} activeRoute={selectedRoute} />
       )}
 
       {/* Safety Timer Modal */}

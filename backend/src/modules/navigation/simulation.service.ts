@@ -1,4 +1,6 @@
 import { createHash } from 'crypto';
+import { selectScenarioCandidate, type ScenarioPreference } from './scenario-preference';
+import { getTemporalState } from '../safety/solar.utils';
 import { ProviderRegistry } from '../../providers/mapping/provider-registry';
 import { SimulationRateLimitProvider } from '../../providers/mapping/simulation-rate-limit.provider';
 import { SimulationCacheProvider } from '../../providers/mapping/simulation-cache.provider';
@@ -15,6 +17,7 @@ export class SimulationService {
 
   private generateFingerprint(req: SimulateRequestType): string {
     const data = JSON.stringify({
+      version: 'scenario-v2',
       s: [req.sourceLat, req.sourceLng],
       d: [req.destLat, req.destLng],
       sc: req.scenario
@@ -119,7 +122,7 @@ export class SimulationService {
       baselineValue: baseline.safety.score,
       scenarioValue: scenario.safety.score,
       delta: (scenario.safety.score !== null && baseline.safety.score !== null) ? scenario.safety.score - baseline.safety.score : null,
-      explanation: 'Change in overall route safety rating.'
+      explanation: 'Change in partial public-evidence score, not calibrated personal risk.'
     });
 
     const bState = baseline.journeyContext?.currentRoad?.nightSafetyContext?.temporalState;
@@ -184,7 +187,7 @@ export class SimulationService {
     };
   }
 
-  private async generateRouteResult(origin: [number, number], dest: [number, number], mode: string, departureTime?: Date): Promise<SimulationRouteResult> {
+  private async generateRouteResult(origin: [number, number], dest: [number, number], mode: string, departureTime?: Date, preference?: ScenarioPreference): Promise<SimulationRouteResult> {
     const providerObj = this.providerRegistry.resolve(mode);
     if (providerObj === 'EXTERNAL_CONFIG_REQUIRED' || providerObj === 'UNSUPPORTED_TRAVEL_MODE') {
       throw new Error(providerObj);
@@ -196,14 +199,16 @@ export class SimulationService {
       throw new Error('NO_ROUTE');
     }
 
-    const route = providerResult.routes[0];
-    const coords = route.geometry.coordinates.map(c => [c[1], c[0]] as [number, number]); // convert to lat/lng
-
-    const analysis = await this.safetyPredictor.analyzeRoute(coords, {
-      timeOfDay: departureTime || new Date(),
-      modeOfTransport: mode as any,
-      totalDurationSeconds: route.duration
-    });
+    // For a preference scenario, evaluate up to three genuinely returned
+    // routes at the requested departure time. Baseline is the provider default.
+    const now=departureTime||new Date();
+    const candidates=await Promise.all((preference?providerResult.routes.slice(0,3):providerResult.routes.slice(0,1)).map(async route=>{
+      const coords=route.geometry.coordinates.map(c=>[c[1],c[0]] as [number,number]);
+      const analysis=await this.safetyPredictor.analyzeRoute(coords,{timeOfDay:now,modeOfTransport:mode as any,totalDurationSeconds:route.duration});
+      return {route,analysis,duration:route.duration,distance:route.distance,score:analysis.safetyScore};
+    }));
+    const {route,analysis}=selectScenarioCandidate(candidates,preference);
+    const preferenceWarning=preference&&candidates.length===1?'Only one provider route was available for this scenario; the departure-time evidence was still recalculated.':preference&&preference!=='standard'&&!candidates.some(x=>x.score!==null)?'No candidate had a usable evidence score; the fastest available route was used.':undefined;
 
     const predictiveContext = this.extractPredictiveContext(analysis.segments);
 
@@ -237,7 +242,7 @@ export class SimulationService {
     };
 
     return {
-      routeId: `route_${Date.now()}`,
+      routeId: `route_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
       durationSeconds: route.duration,
       distanceMeters: route.distance,
       safety: {
@@ -248,7 +253,7 @@ export class SimulationService {
       },
       segments: analysis.segments,
       journeyContext,
-      warnings: route.warnings,
+      warnings: [...route.warnings,...(preferenceWarning?[preferenceWarning]:[])],
       providerName: providerResult.providerName,
       providerVersion: providerResult.providerVersion
     };
@@ -289,14 +294,15 @@ export class SimulationService {
       const scenarioMode = req.scenario.travelMode || defaultMode;
       const departureTime = req.scenario.departureTime ? new Date(req.scenario.departureTime) : new Date();
       
-      const sDestLng = req.scenario.destLng || req.destLng;
-      const sDestLat = req.scenario.destLat || req.destLat;
+      const sDestLng = req.scenario.destLng ?? req.destLng;
+      const sDestLat = req.scenario.destLat ?? req.destLat;
 
       scenarioResult = await this.generateRouteResult(
         [req.sourceLng, req.sourceLat],
         [sDestLng, sDestLat],
         scenarioMode,
-        departureTime
+        departureTime,
+        req.scenario.routePreference
       );
 
     } catch (err: any) {
@@ -314,11 +320,11 @@ export class SimulationService {
     const explanations: string[] = [];
     if (scenarioResult?.safety?.score != null && baselineResult?.safety?.score != null) {
       if (scenarioResult!.safety.score > baselineResult!.safety.score) {
-         explanations.push('The scenario route shows an overall higher safety score.');
+         explanations.push('The scenario has a higher partial public-evidence score.');
       } else if (scenarioResult!.safety.score < baselineResult!.safety.score) {
-         explanations.push('The scenario route shows a reduced safety score compared to baseline.');
+         explanations.push('The scenario has a lower partial public-evidence score than the baseline.');
       } else {
-         explanations.push('The scenario and baseline have equivalent safety scores.');
+         explanations.push('The scenario and baseline have equivalent evidence scores.');
       }
     }
 
@@ -329,7 +335,13 @@ export class SimulationService {
       explanations.push(`The scenario evaluates context during ${sState} instead of ${bState}.`);
     }
 
-    const limitations: string[] = [];
+    if(scenarioResult&&baselineResult&&req.scenario.departureTime){
+      const baseSolar=getTemporalState(req.sourceLat,req.sourceLng,new Date().getTime());
+      const scenarioSolar=getTemporalState(req.sourceLat,req.sourceLng,new Date(req.scenario.departureTime).getTime());
+      if(baseSolar!=='UNKNOWN'&&scenarioSolar!=='UNKNOWN')explanations.push('Calculated daylight at journey origin: '+baseSolar.toLowerCase()+' now, '+scenarioSolar.toLowerCase()+' at scenario departure. Available mapped lighting evidence is reweighted after dark.');
+    }
+    const limitations: string[] = [...(scenarioResult?.warnings??[])];
+    if(scenarioResult?.safety.dataStatus==='LIMITED_DATA')limitations.push('Partial public-evidence index only, not a validated prediction of crime or personal safety. Future traffic, light operation and live crowd conditions are not observed.');
     if (scenarioResult?.safety.dataStatus === 'UNAVAILABLE') {
       limitations.push('Safety analysis is limited due to unavailable localized data.');
     }
