@@ -173,7 +173,15 @@ export const getDirections = async (
     const presets: [number,number][][]=[[[12.9763,77.5929],[12.9756,77.6068]],[[40.7128,-74.0060],[40.7359,-73.9911]]];
     const src:[number,number]=[sourceLat,sourceLng], dst:[number,number]=[destLat,destLng];
     const preset=presets.some(([a,b])=>(getDistanceMeters(a,src)<120&&getDistanceMeters(b,dst)<120)||(getDistanceMeters(b,src)<120&&getDistanceMeters(a,dst)<120));
-    const comparison=(r:ProviderRoute)=>({path:r.geometry.coordinates.map(([lng,lat])=>[lat,lng] as [number,number]),estimatedTime:r.duration,distanceMeters:r.distance});
+    const comparison=(r:ProviderRoute)=>{
+      const p=r.geometry.coordinates.map(([lng,lat])=>[lat,lng] as [number,number]);
+      const path:[number,number][]=[p[0]];
+      for(let i=1;i<p.length;i++){
+        const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(getDistanceMeters(a,b)/15));
+        for(let j=1;j<=n;j++)path.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);
+      }
+      return {path,estimatedTime:r.duration,distanceMeters:r.distance};
+    };
     const distinct=(a:ProviderRoute,b:ProviderRoute)=> {
       const x=comparison(a),y=comparison(b);
       return calculateGeometricOverlap(x.path,y.path)<0.85&&calculateGeometricOverlap(y.path,x.path)<0.85;
@@ -184,10 +192,14 @@ export const getDirections = async (
       for(const r of rawRoutes.slice(1))if(selected.length<3&&selected.every(a=>distinct(a,r)))selected.push(r);
       if(selected.length<3) {
         const dlat=destLat-sourceLat,dlng=destLng-sourceLng;
-        const scale=0.003/Math.hypot(dlat,dlng);
-        for(const sign of [1,-1]) {
+        // Bounded corridor-specific offsets, smaller than the main journey.
+        // Use the same geographic side when origin and destination reverse.
+        const isManhattan=sourceLat>30;
+        const orientation=sourceLng<destLng?1:-1;
+        for(const offset of [-0.003,isManhattan?0.007:0.005]) {
+          const scale=offset*orientation/Math.hypot(dlat,dlng);
           if(selected.length>=3)break;
-          const waypoint:[number,number]=[(sourceLng+destLng)/2-sign*dlat*scale,(sourceLat+destLat)/2+sign*dlng*scale];
+          const waypoint:[number,number]=[(sourceLng+destLng)/2-dlat*scale,(sourceLat+destLat)/2+dlng*scale];
           try {
             const extra=await providerObj.getRoute([sourceLng,sourceLat],[destLng,destLat],{profile:travelMode as any,alternatives:false,waypoints:[waypoint]});
             for(const r of extra.routes)if(selected.length<3&&r.geometry.coordinates.length>1&&r.distance<=primary.distance*1.8&&r.duration<=primary.duration*1.8&&selected.every(a=>distinct(a,r)))selected.push(r);
@@ -259,7 +271,7 @@ export const getDirections = async (
       const fastest=[...ordered].sort((a,b)=>a.estimatedTime-b.estimatedTime||a.distanceMeters-b.distanceMeters)[0];
       const strongest=[...ordered].filter(r=>typeof r.safetyScore==='number').sort((a,b)=>b.safetyScore-a.safetyScore)[0];
       for(const r of ordered) {
-        if(r===strongest){r.name='Higher evidence score (partial)';r.type='safest';}
+        if(r===strongest){r.name=r===fastest?'Higher evidence score · fastest (partial)':'Higher evidence score (partial)';r.type='safest';}
         else if(r===fastest){r.name='Fastest available route';r.type='fastest';}
         else {r.name='Alternative route';r.type='balanced';}
         if(ordered.length<3)r.warnings=[...r.warnings,'Fewer than three distinct routes were returned by the routing provider.'];
