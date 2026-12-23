@@ -563,7 +563,7 @@ export const MapPage: React.FC = () => {
                 <span>AI Route Planner</span>
               </h2>
               <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                {routeConfirmed ? "Server route" : "Sample routes"}
+                {routeConfirmed ? (selectedRoute?.warnings?.some(w=>w.startsWith("Cached OSRM route")) ? "Cached server route" : "Server route") : "Sample routes"}
               </span>
             </div>
 

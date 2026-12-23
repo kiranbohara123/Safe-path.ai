@@ -22,8 +22,12 @@ it('requires authorization and consent, shares fresh mock GPS and bounded video,
  expect((await request(app).post(base).set('Authorization',owner).send({consent:false})).status).toBe(400);
  const created=await request(app).post(base).set('Authorization',owner).send({consent:true});expect(created.status).toBe(201);
  const {id,shareToken}=created.body.data;const path=base+'/'+id;
+ expect(created.body.data.status).toBe('armed');
+ expect((await request(app).patch(path+'/activate').set('Authorization',other)).status).toBe(404);
  const location={latitude:12.9763,longitude:77.5929,accuracy:12,timestamp:Date.now()};
  expect((await request(app).put(path+'/location').set('Authorization',other).send(location)).status).toBe(404);
+ expect((await request(app).put(path+'/location').set('Authorization',owner).send(location)).status).toBe(404);
+ expect((await request(app).patch(path+'/activate').set('Authorization',owner)).status).toBe(204);
  expect((await request(app).put(path+'/location').set('Authorization',owner).send({...location,timestamp:0})).status).toBe(400);
  expect((await request(app).put(path+'/location').set('Authorization',owner).send(location)).status).toBe(204);
  expect((await request(app).get(base+'/view')).status).toBe(404);

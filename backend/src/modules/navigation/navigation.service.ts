@@ -244,7 +244,7 @@ export const getDirections = async (
         nightSafetyContext: safetyAnalysis.overallNightSafetyContext,
         
         journeyContext,
-        warnings: journeyContext.explainableAnalysis,
+        warnings: [...(route.warnings || []), ...journeyContext.explainableAnalysis],
       };
     }));
 
@@ -277,6 +277,7 @@ export const getDirections = async (
         if(r===strongest){r.name=r===fastest?'Higher evidence score · fastest (partial)':'Higher evidence score (partial)';r.type='safest';}
         else if(r===fastest){r.name='Fastest available route';r.type='fastest';}
         else {r.name='Alternative route';r.type='balanced';}
+        if(r.warnings.some((w:string)=>w.startsWith('Cached OSRM route'))) r.name += ' (cached route)';
         if(ordered.length<3)r.warnings=[...r.warnings,'Fewer than three distinct routes were returned by the routing provider.'];
       }
       return ordered;

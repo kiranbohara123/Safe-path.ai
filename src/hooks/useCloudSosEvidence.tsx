@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-type EvidenceSession = { id: Promise<string | null>; token: string; stopped: boolean; watch: number | null; deleted: boolean };
+type EvidenceSession = { id: Promise<string | null>; token: string; stopped: boolean; triggered: boolean; activation: Promise<boolean> | null; watch: number | null; deleted: boolean };
 
 export function useCloudSosEvidence() {
   const { user } = useAuth();
@@ -19,51 +19,51 @@ export function useCloudSosEvidence() {
   };
   const isCurrent = (capture: EvidenceSession) => alive.current && session.current === capture && !capture.deleted;
   const end = (capture = session.current) => {
-    if (!capture || capture.stopped) return;
+    if (!capture || capture.stopped || !capture.triggered) return;
     capture.stopped = true;
     if (capture.watch !== null) navigator.geolocation.clearWatch(capture.watch);
     capture.watch = null;
-    void capture.id.then(id => id ? request(capture, `/${id}/end`, {method:'PATCH'}) : null)
+    void Promise.all([capture.id,capture.activation]).then(([id,activated]) => id && activated ? request(capture, `/${id}/end`, {method:'PATCH'}) : null)
       .catch(() => { if (isCurrent(capture)) setMessage('Could not confirm session end. GPS updates stopped on this device.'); });
   };
-  const start = (): EvidenceSession | null => {
-    if (!enabledRef.current || !user?.token || !user.isExamRideAccount) return null;
-    // Keep the prior link visible until it is explicitly revoked, rather than silently abandoning it.
-    if (session.current && !session.current.deleted) { setMessage('Delete the previous backend evidence before starting another shared recording. This recording will stay local.'); return null; }
-    const capture: EvidenceSession = {id:Promise.resolve(null),token:user.token,stopped:false,watch:null,deleted:false};
-    session.current = capture;
-    setShareLink(''); setLocationMessage('GPS not requested.'); setMessage('Creating private backend evidence session...');
-    capture.id = (async () => {
-      try {
-        const response = await request(capture, '', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({consent:true})});
-        const {data} = await response.json();
-        if (isCurrent(capture)) {
-          setShareLink(`${window.location.origin}/voice-alert#${data.shareToken}`);
-          setMessage('Backend session created. Recording uploads when stopped. Private link expires after 24 hours.');
-        }
-        if (!capture.stopped && isCurrent(capture) && navigator.geolocation) {
-          setLocationMessage('Waiting for GPS permission and a fresh fix...');
-          let lastSent = 0;
-          capture.watch = navigator.geolocation.watchPosition(position => {
-            if (capture.stopped || !isCurrent(capture) || Date.now()-lastSent < 5000) return;
-            lastSent = Date.now();
-            void request(capture, `/${data.id}/location`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({latitude:position.coords.latitude, longitude:position.coords.longitude, accuracy:position.coords.accuracy, timestamp:position.timestamp})})
-              .then(() => {if(isCurrent(capture)) setLocationMessage(`GPS shared at ${new Date(position.timestamp).toLocaleTimeString()} (accuracy ${Math.round(position.coords.accuracy)} m)`);})
-              .catch(() => {if(isCurrent(capture)) setLocationMessage('GPS update failed. Guardian may see an older location.');});
-          }, () => {if(isCurrent(capture)) setLocationMessage('GPS unavailable or denied. No new location is being shared.');}, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
-        }
-        return data.id as string;
-      } catch { if(isCurrent(capture)) { setMessage('Backend session failed. Recording stays local; sign in and check your connection.'); session.current=null; } return null; }
-    })();
-    return capture;
+  const prepare = () => {
+    if (!user?.token || !user.isExamRideAccount) return;
+    if(session.current&&!session.current.deleted){setMessage('Delete prior evidence before preparing another private link.');return;}
+    const capture:EvidenceSession={id:Promise.resolve(null),token:user.token,stopped:false,triggered:false,activation:null,watch:null,deleted:false};
+    session.current=capture;setShareLink('');setLocationMessage('Checking GPS permission; no location is shared yet.');setMessage('Preparing private guardian link before travel...');
+    if(navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{if(isCurrent(capture)&&!capture.triggered)setLocationMessage('GPS permission ready. No location shared until keyword detection.');},()=>{if(isCurrent(capture)&&!capture.triggered)setLocationMessage('GPS permission unavailable. Allow location before travelling.');},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+    capture.id=(async()=>{try{
+      const response=await request(capture,'',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true})});const {data}=await response.json();
+      if(isCurrent(capture)){setShareLink(`${window.location.origin}/voice-alert#${data.shareToken}`);setMessage('Private link ready. Share it with your trusted guardian BEFORE travelling. No recording or GPS is shared until keyword detection.');}
+      return data.id as string;
+    }catch{if(isCurrent(capture)){setMessage('Could not prepare guardian link. Recording stays local.');session.current=null;enabledRef.current=false;setEnabled(false);}return null;}})();
+  };
+  const start=():EvidenceSession|null=>{
+    const capture=session.current;
+    if(!enabledRef.current||!capture||capture.deleted||capture.triggered)return null;
+    capture.triggered=true;
+    capture.activation=(async()=>{
+      const id=await capture.id;if(!id||capture.deleted)return false;
+      try{
+        await request(capture,`/${id}/activate`,{method:'PATCH'});
+        if(isCurrent(capture))setMessage('SOS session activated. Guardian can see GPS updates and recording will upload when stopped.');
+        if(!capture.stopped&&isCurrent(capture)&&navigator.geolocation){
+          setLocationMessage('Waiting for a fresh GPS fix...');let lastSent=0;
+          capture.watch=navigator.geolocation.watchPosition(position=>{
+            if(capture.stopped||!isCurrent(capture)||Date.now()-lastSent<5000)return;lastSent=Date.now();
+            void request(capture,`/${id}/location`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,timestamp:position.timestamp})}).then(()=>{if(isCurrent(capture))setLocationMessage(`GPS shared at ${new Date(position.timestamp).toLocaleTimeString()} (accuracy ${Math.round(position.coords.accuracy)} m)`);}).catch(()=>{if(isCurrent(capture))setLocationMessage('GPS update failed. Guardian may see an older location.');});
+          },()=>{if(isCurrent(capture))setLocationMessage('GPS unavailable or denied. No new location is shared.');},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+        }return true;
+      }catch{if(isCurrent(capture))setMessage('Backend activation failed; recording stays local.');return false;}
+    })();return capture;
   };
   const upload = async (blob: Blob, capture: EvidenceSession | null) => {
     if (!capture || capture.deleted) return;
     const id = await capture.id;
-    if (!id || capture.deleted) return;
+    if (!id || capture.deleted || !await capture.activation) return;
     if(isCurrent(capture)) setMessage('Uploading recording to private backend storage...');
     try {
-      const data = new FormData(); data.append('media', blob, blob.type.includes('mp4') ? 'recording.mp4' : 'recording.webm');
+      const data = new FormData(); const mime=blob.type.includes('mp4')?'video/mp4':'video/webm'; data.append('media',new Blob([blob],{type:mime}),mime==='video/mp4'?'recording.mp4':'recording.webm');
       await request(capture, `/${id}/media`, {method:'PUT', body:data});
       if(isCurrent(capture)) setMessage('Recording saved in backend storage. The private guardian link can view it for up to 24 hours.');
     } catch { if(isCurrent(capture)) setMessage('Backend upload failed (maximum 8 MB). Download the local copy before leaving.'); }
@@ -80,7 +80,7 @@ export function useCloudSosEvidence() {
   const toggle = () => {
     if (!enabledRef.current && (!user?.token || !user.isExamRideAccount)) { setMessage('Sign in using an authorized exam account to enable backend saving.'); return; }
     enabledRef.current = !enabledRef.current; setEnabled(enabledRef.current);
-    setMessage(enabledRef.current ? 'With your consent, the next spoken keyword saves recording and GPS to the backend. Anyone holding your private link can view it until deletion or expiry.' : 'Backend saving for new recordings is off. Existing evidence remains until revoked or expired.');
+    if(enabledRef.current)prepare();else {end();setMessage('New backend sharing disabled. Delete existing evidence to revoke its link.');}
   };
   useEffect(() => { alive.current=true; return () => { alive.current=false; end(); }; }, []);
   useEffect(() => {

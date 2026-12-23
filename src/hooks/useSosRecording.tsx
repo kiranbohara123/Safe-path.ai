@@ -51,9 +51,10 @@ export function useSosRecording() {
     }
   };
   const start = async () => {
-    if (!allowed.current || recorder.current || state === 'starting') return;
+    if (recorder.current || state === 'starting') return;
     const id = ++generation.current;
     const evidence = cloud.start();
+    if(!allowed.current){if(evidence){setMessage('Camera recording was not enabled. Authorized GPS sharing can still run for up to 60 seconds.'); timer.current=setTimeout(()=>cloud.end(evidence),60000);}return;}
     setState('starting'); setMessage('Opening camera and microphone...');
     try {
       const capture = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}}, audio: true});

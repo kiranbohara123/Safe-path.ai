@@ -10,7 +10,7 @@ import { protect } from '../../middlewares/auth.middleware';
 const schema = new Schema({
   user: { type: Schema.Types.ObjectId, required: true, index: true },
   shareHash: { type: String, required: true, unique: true, select: false },
-  status: { type: String, enum: ['active', 'ended'], default: 'active' },
+  status: { type: String, enum: ['armed', 'active', 'ended'], default: 'armed' },
   location: { latitude: Number, longitude: Number, accuracy: Number, timestamp: Date },
   media: { type: Buffer, select: false },
   mimeType: String,
@@ -62,6 +62,9 @@ router.post('/', (req,res,next) => {
     return res.status(201).json({ data: { ...publicData(doc), shareToken: token } });
   } catch (error) { next(error); }
 });
+router.patch('/:id/activate', async (req,res,next) => {
+  try { const doc=await VoiceAlert.findOneAndUpdate({...ownerFilter(req),status:'armed'},{status:'active'}); return res.sendStatus(doc?204:404); } catch(error) { next(error); }
+});
 router.put('/:id/location', async (req, res, next) => {
   try {
     const { latitude, longitude, accuracy, timestamp } = req.body;
@@ -73,7 +76,7 @@ router.put('/:id/location', async (req, res, next) => {
 });
 // Authorize before accepting any upload into memory.
 router.put('/:id/media', async (req, res, next) => {
-  try { if (!await VoiceAlert.exists(ownerFilter(req))) return res.sendStatus(404); next(); } catch (error) { next(error); }
+  try { if (!await VoiceAlert.exists({...ownerFilter(req),status:{$in:['active','ended']}})) return res.sendStatus(404); next(); } catch (error) { next(error); }
 }, upload.single('media'), async (req, res, next) => {
   try {
     if (!req.file?.size) return res.status(400).json({ message: 'WebM or MP4 recording required (maximum 8 MB)' });
@@ -81,7 +84,7 @@ router.put('/:id/media', async (req, res, next) => {
     const mimeType = req.file.mimetype.split(';')[0];
     const valid = mimeType === 'video/webm' ? bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3])) : bytes.subarray(4,8).toString() === 'ftyp';
     if (!valid) return res.status(400).json({ message: 'Invalid recording format' });
-    const doc = await VoiceAlert.findOneAndUpdate({ ...ownerFilter(req), mediaBytes: { $exists: false } }, { media: bytes, mimeType, mediaBytes: bytes.length });
+    const doc = await VoiceAlert.findOneAndUpdate({ ...ownerFilter(req), status:{$in:['active','ended']}, mediaBytes: { $exists: false } }, { media: bytes, mimeType, mediaBytes: bytes.length });
     return res.sendStatus(doc ? 204 : 409);
   } catch (error) { next(error); }
 });

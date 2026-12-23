@@ -1,3 +1,4 @@
+import snapshot from './preset-osrm-routes.json';
 import { env } from '../../config/env';
 import { ProviderHealthProvider } from './provider-health.provider';
 import { IRoutingProvider, ProviderCapabilities, RoutingProviderResult, RouteOptions, ProviderRouteStep } from './routing.provider';
@@ -90,6 +91,15 @@ export class OsrmRoutingProvider implements IRoutingProvider {
           requestedAt: new Date()
         };
       } catch (error: any) {
+        // Exact preset requests only; never invent geometry or silently substitute a different destination.
+        const near=(a:number[],b:number[])=>Math.abs(a[0]-b[0])<0.00001&&Math.abs(a[1]-b[1])<0.00001;
+        const wp=options?.waypoints??[];
+        const record=snapshot.records.find(r=>near(r.origin,origin)&&near(r.destination,destination)&&r.alternatives===(options?.alternatives!==false)&&r.waypoints.length===wp.length&&r.waypoints.every((x,i)=>near(x,wp[i])));
+        if(record){
+          ProviderHealthProvider.recordFailure('osrm');
+          const warning='Cached OSRM route from '+snapshot.fetchedAt.slice(0,10)+' UTC; live routing unavailable. Travel time is a prior estimate, not current traffic.';
+          return {routes:record.routes.map(r=>({...r,geometry:{type:r.geometry.type,coordinates:r.geometry.coordinates as [number,number][]},steps:r.steps.map(step=>({...step,geometry:{type:step.geometry.type,coordinates:step.geometry.coordinates as [number,number][]}})),warnings:[warning]})),providerName:'osrm-cached-preset',providerVersion:'v1',requestedAt:new Date(snapshot.fetchedAt)};
+        }
         if (error.name === 'AbortError' && attempts < maxRetries) {
           attempts++;
           continue;

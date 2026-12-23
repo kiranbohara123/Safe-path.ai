@@ -38,7 +38,7 @@ export function VoiceAlertPage() {
     <h1 className="text-2xl font-bold">Private guardian evidence view</h1>
     <p>Exam SOS alert · no emergency-service or safe-haven dispatch. This private link grants access to one traveller’s recording and GPS.</p>
     {error && <p role="alert">{error}</p>}
-    {data && <><p role="status">{data.status==='active' ? 'Session active · updates every 5 seconds' : 'Session ended · showing last received location'}</p>
+    {data && <><p role="status">{data.status==='armed' ? 'Armed - waiting for the SOS keyword; no location or recording shared yet' : data.status==='active' ? 'Session active · updates every 5 seconds' : 'Session ended · showing last received location'}</p>
       {location?.timestamp ? <section className="rounded-xl border p-4 space-y-2"><h2 className="font-bold">{age!==null && age<=30 && data.status==='active' ? 'Recent GPS fix' : 'Last known GPS fix (not live)'}</h2><p>{location.latitude.toFixed(5)}, {location.longitude.toFixed(5)} · accuracy ±{Math.round(location.accuracy)} m</p><p>Received fix {age} seconds ago</p><a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`}>Open location on map</a></section> : <p>GPS unavailable. No location has been received.</p>}
       <p>Recording: {data.mediaBytes ? 'Available in backend storage' : 'Not uploaded yet'}</p>
       {data.mediaBytes>0 && !media && <button disabled={busy} onClick={loadMedia} className="rounded bg-indigo-600 p-3 text-white">{busy ? 'Loading recording...' : 'Load recording'}</button>}
