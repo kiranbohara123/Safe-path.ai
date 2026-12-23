@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   AlertTriangle, 
   PhoneCall, 
@@ -10,34 +10,21 @@ import { useSafety } from '../context/SafetyContext';
 import { VoiceSosDemo } from '../components/VoiceSosDemo';
 
 export const SOSPage: React.FC = () => {
-  const { triggerSOS, triggerFakeCall, toggleSiren, isAudioSirenPlaying } = useSafety();
+  const { triggerSOS, triggerFakeCall, toggleSiren, isAudioSirenPlaying, isShakeSosActive, setIsShakeSosActive } = useSafety();
 
   const [holdProgress, setHoldProgress] = useState(0);
-  const [isShakeSosActive, setIsShakeSosActive] = useState(true);
-
-  // Hold-to-SOS 3-second timer simulation
-  let holdInterval: NodeJS.Timeout;
-
+  const holdInterval = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const handleMouseUp = () => { clearInterval(holdInterval.current); holdInterval.current = undefined; setHoldProgress(0); };
   const handleMouseDown = () => {
-    setHoldProgress(0);
-    holdInterval = setInterval(() => {
-      setHoldProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(holdInterval);
-          triggerSOS();
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 150);
+    if (holdInterval.current) return;
+    const start = Date.now();
+    holdInterval.current = setInterval(() => {
+      const progress = Math.min(100, Math.floor((Date.now() - start) / 30));
+      setHoldProgress(progress);
+      if (progress >= 100) { clearInterval(holdInterval.current); holdInterval.current = undefined; triggerSOS(); }
+    }, 50);
   };
-
-  const handleMouseUp = () => {
-    clearInterval(holdInterval);
-    if (holdProgress < 100) {
-      setHoldProgress(0);
-    }
-  };
+  useEffect(() => () => clearInterval(holdInterval.current), []);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
@@ -52,7 +39,7 @@ export const SOSPage: React.FC = () => {
           Emergency SOS & Protection Hub
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-sm">
-          Press and hold the red SOS button to broadcast your live 5G coordinates to emergency services and guardians.
+          Press and hold for three seconds to activate the local SOS demonstration. Emergency-service dispatch is not connected; use the phone links below for a real emergency.
         </p>
       </div>
 
@@ -67,11 +54,14 @@ export const SOSPage: React.FC = () => {
             }}
           >
             <button
-              onMouseDown={handleMouseDown}
-              onMouseUp={handleMouseUp}
-              onTouchStart={handleMouseDown}
-              onTouchEnd={handleMouseUp}
-              className="w-full h-full rounded-full bg-gradient-to-tr from-red-600 to-rose-500 text-white font-extrabold flex flex-col items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-transform animate-pulse-ring cursor-pointer"
+              onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); handleMouseDown(); }}
+              onPointerUp={handleMouseUp}
+              onPointerCancel={handleMouseUp}
+              onLostPointerCapture={handleMouseUp}
+              onKeyDown={e => { if ((e.key===' ' || e.key==='Enter') && !e.repeat) { e.preventDefault(); handleMouseDown(); } }}
+              onKeyUp={handleMouseUp}
+              onBlur={handleMouseUp}
+              className="w-full h-full rounded-full bg-gradient-to-tr from-red-600 to-rose-500 text-white font-extrabold flex flex-col items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-transform cursor-pointer touch-none"
             >
               <AlertTriangle className="w-14 h-14 mb-1" />
               <span className="text-xl sm:text-2xl uppercase tracking-widest">HOLD SOS</span>
@@ -134,13 +124,14 @@ export const SOSPage: React.FC = () => {
           </div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">Shake-to-SOS Sensor</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Vigorously shaking your phone 3 times in quick succession triggers emergency broadcast automatically.
+            Enable the sensor, then shake three times within two seconds to activate the local SOS demonstration. Motion support and permission depend on your browser.
           </p>
           <div className="flex items-center justify-between pt-1">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Accelerometer Active</span>
             <input
               type="checkbox"
               checked={isShakeSosActive}
+              aria-label="Enable shake SOS"
               onChange={() => setIsShakeSosActive(!isShakeSosActive)}
               className="w-5 h-5 accent-[#6C4CF1]"
             />

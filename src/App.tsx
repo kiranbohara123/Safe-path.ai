@@ -15,6 +15,7 @@ import { RideDemoPage } from './pages/RideDemoPage';
 import DriverDashboard from './pages/DriverDashboard';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { GuardianDashboard } from './pages/GuardianDashboard';
+import { VoiceAlertPage } from './pages/VoiceAlertPage';
 import { SOSPage } from './pages/SOSPage';
 import { GuardianPage } from './pages/GuardianPage';
 import { CommunityPage } from './pages/CommunityPage';
@@ -62,6 +63,7 @@ export function App() {
               <Router>
                 <AppShell>
                   <Routes>
+                    <Route path="/voice-alert" element={<VoiceAlertPage />} />
                     <Route path="/" element={<LandingPage />} />
                     <Route path="/map" element={<MapPage />} />
                     <Route path="/ride-demo" element={<RideDemoPage />} />

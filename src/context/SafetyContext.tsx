@@ -3,7 +3,7 @@ import type { RouteOption, IncidentReport, SafePlace } from '../types';
 import { MOCK_ROUTES } from '../data/mockRoutes';
 import { MOCK_INCIDENTS } from '../data/mockIncidents';
 import { MOCK_SAFE_PLACES } from '../data/mockSafePlaces';
-import { io, Socket } from 'socket.io-client';
+import { io } from 'socket.io-client';
 import { useToast } from './ToastContext';
 
 export const globalSocket = io({
@@ -19,6 +19,8 @@ globalSocket.on('connect', () => {
 });
 
 interface SafetyContextType {
+  isShakeSosActive: boolean;
+  setIsShakeSosActive: (enabled: boolean) => void;
   isSOSActive: boolean;
   isGuardianModeActive: boolean;
   isNavigating: boolean;
@@ -52,6 +54,20 @@ const SafetyContext = createContext<SafetyContextType | undefined>(undefined);
 
 export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
+  const [isShakeSosActive, setShakeActive] = useState(false);
+  const shakeEnabled = useRef(false);
+  const shakeGeneration = useRef(0);
+  const setIsShakeSosActive = async (enabled: boolean) => {
+    const generation = ++shakeGeneration.current;
+    if (enabled) {
+      const motion = window.DeviceMotionEvent as typeof DeviceMotionEvent & {requestPermission?: () => Promise<string>};
+      if (!motion) { window.alert('Motion sensor is unavailable in this browser.'); return; }
+      try { if (motion.requestPermission && await motion.requestPermission() !== 'granted') { window.alert('Motion permission was not granted. Shake SOS remains off.'); return; } }
+      catch { window.alert('Motion permission unavailable. Shake SOS remains off.'); return; }
+    }
+    if (generation !== shakeGeneration.current) return;
+    shakeEnabled.current = enabled; setShakeActive(enabled);
+  };
   const [isGuardianModeActive, setIsGuardianModeActive] = useState<boolean>(true);
   const [isNavigating, setIsNavigating] = useState<boolean>(false);
   const [isGPSSimulationEnabled, setIsGPSSimulationEnabled] = useState<boolean>(true);
@@ -102,8 +118,6 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   
   const { showToast } = useToast();
 
-  const socketRef = useRef<Socket | null>(null);
-  const dashcamRef = useRef<MediaRecorder | null>(null);
   
   // Ref for userLocation to prevent stale closures inside useEffect listeners
   const locationRef = useRef<[number, number]>(userLocation);
@@ -205,95 +219,17 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const triggerSOS = async () => {
+  // The hosted academic prototype does not dispatch emergency services.
+  // Do not send simulated GPS or start covert camera capture on hold/shake activation.
+  const triggerSOS = () => {
     setIsSOSActive(true);
     startSirenSound();
-    
-    // Start Live Dashcam Recording (Phase 3)
-    try {
-      if (!dashcamRef.current) {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0 && globalSocket) {
-            // Secretly stream video chunks to backend
-            globalSocket.emit('sos:dashcam_stream', e.data);
-          }
-        };
-        mediaRecorder.start(1000); // chunk every 1 second
-        dashcamRef.current = mediaRecorder;
-        console.log('🎥 Live Dashcam streaming started automatically due to SOS.');
-      }
-    } catch (e) {
-      console.error('Failed to start Live Dashcam:', e);
-    }
-
-    // Notify Backend via WebSockets
-    if (globalSocket) {
-      globalSocket.emit('sos:trigger', { 
-        latitude: locationRef.current[0], 
-        longitude: locationRef.current[1],
-        batteryLevel: 50 // Mocking battery level for now
-      });
-    }
-
-    // Trigger FCM Notifications via REST API
-    const token = localStorage.getItem('safepath_token');
-    if (!token) return;
-
-    try {
-      await fetch('/api/v1/sos', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          latitude: locationRef.current[0],
-          longitude: locationRef.current[1],
-          batteryLevel: 50
-        })
-      });
-    } catch (e) {
-      console.error('Failed to trigger SOS REST API', e);
-    }
   };
 
   const cancelSOS = (pin?: string): boolean => {
-    // Duress PIN (Fake Disarm)
-    if (pin === '9999') {
-      setIsSOSActive(false); // Hide the UI
-      stopSirenSound(); // Stop the sound to make attacker think it worked
-      
-      console.log('🚨 DURESS PIN ENTERED - Silently keeping dashcam alive and notifying police');
-      if (globalSocket) {
-        globalSocket.emit('sos:duress', { 
-          latitude: locationRef.current[0], 
-          longitude: locationRef.current[1]
-        });
-      }
-      return true; // Return success to UI so it closes the modal
-    }
-
-    // Default PIN: 1234
-    if (pin !== '1234') {
-      return false;
-    }
+    if (pin !== '1234' && pin !== '9999') return false;
     setIsSOSActive(false);
     stopSirenSound();
-    
-    // Stop Dashcam
-    if (dashcamRef.current) {
-      dashcamRef.current.stream.getTracks().forEach(t => t.stop());
-      dashcamRef.current.stop();
-      dashcamRef.current = null;
-      console.log('🎥 Live Dashcam streaming stopped.');
-    }
-
-    if (socketRef.current) {
-      socketRef.current.emit('sos_cancelled', { timestamp: new Date() });
-    }
     return true;
   };
 
@@ -328,14 +264,18 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // @ts-ignore - auth is an object
       globalSocket.auth = {token};
       globalSocket.connect();
-      socketRef.current = globalSocket;
     }
 
     // 2. Shake-to-Trigger Setup (Phase 2)
     let lastShakeTime = 0;
+    let shakeSamples: number[] = [];
+    let lastSample = 0;
+    let generation = -1;
     const handleDeviceMotion = (event: DeviceMotionEvent) => {
+      if (generation !== shakeGeneration.current) { generation=shakeGeneration.current; shakeSamples=[]; lastSample=0; }
+      if (!shakeEnabled.current) return;
       const { acceleration } = event;
-      if (acceleration && acceleration.x && acceleration.y && acceleration.z) {
+      if (acceleration && acceleration.x !== null && acceleration.y !== null && acceleration.z !== null) {
         const magnitude = Math.sqrt(
           Math.pow(acceleration.x, 2) + 
           Math.pow(acceleration.y, 2) + 
@@ -344,7 +284,12 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // If shaking violently (magnitude > 15 m/s^2)
         if (magnitude > 15) {
           const now = Date.now();
-          if (now - lastShakeTime > 5000) { // 5 second cooldown
+          if (now - lastSample < 250) return;
+          lastSample = now;
+          shakeSamples = shakeSamples.filter(time => now-time < 2000);
+          shakeSamples.push(now);
+          if (shakeSamples.length >= 3 && now - lastShakeTime > 5000) {
+            shakeSamples = []; // 5 second cooldown
             console.log('📳 Violent shaking detected! Triggering SOS.');
             triggerSOS();
             lastShakeTime = now;
@@ -367,6 +312,8 @@ export const SafetyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <SafetyContext.Provider
       value={{
+        isShakeSosActive,
+        setIsShakeSosActive,
         isSOSActive,
         isGuardianModeActive,
         isNavigating,

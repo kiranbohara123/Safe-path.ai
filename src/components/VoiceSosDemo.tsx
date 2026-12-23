@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
+import { useSosRecording } from '../hooks/useSosRecording';
 
 type VoiceStatus = 'idle' | 'starting' | 'listening' | 'paused' | 'detected' | 'error';
 type SpeechResultEvent = {
@@ -42,7 +43,8 @@ export function matchesVoiceSOS(text: string): boolean {
 }
 
 type VoiceControls = {
-  status: VoiceStatus; message: string; active: boolean;
+  status: VoiceStatus; message: string; active: boolean; showAside: boolean;
+  recording: ReturnType<typeof useSosRecording>;
   localReady: boolean; localSetupBusy: boolean;
   stop: () => void; begin: (local?: boolean, resumed?: boolean) => void;
   prepareLocal: () => Promise<void>; sample: () => void;
@@ -50,6 +52,7 @@ type VoiceControls = {
 const VoiceContext = createContext<VoiceControls | null>(null);
 
 export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
+  const recording = useSosRecording();
   const recognitionRef = useRef<BrowserRecognition | null>(null);
   const armed = useRef(false);
   const localMode = useRef(false);
@@ -57,6 +60,7 @@ export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
   const restartTimer = useRef<number | undefined>(undefined);
   const beginRef = useRef<(local?: boolean, resumed?: boolean) => void>(() => {});
   const setupGeneration = useRef(0);
+  const [previewVisible, setPreviewVisible] = useState(true);
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [localReady, setLocalReady] = useState(false);
   const [localSetupBusy, setLocalSetupBusy] = useState(false);
@@ -77,11 +81,15 @@ export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
   const disarm = () => { armed.current = false; clearRestart(); releaseRecognition(); };
   const stop = () => {
     disarm();
+    setPreviewVisible(false);
+    recording.stop();
     setStatus('idle');
     setMessage('Listening stopped. Microphone off.');
   };
   const detect = (source: 'voice'|'sample') => {
     disarm();
+    setPreviewVisible(true);
+    if (source === 'voice') void recording.start();
     setStatus('detected');
     setMessage(source === 'voice'
       ? 'Voice keyword detected. Simulated SOS activated; no alert was sent.'
@@ -139,7 +147,7 @@ export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
 
   const begin = (local = false, resumed = false) => {
     if (recognitionRef.current || document.hidden) return;
-    if (!resumed) { armed.current = true; localMode.current = local; restartAttempts.current = 0; }
+    if (!resumed) { setPreviewVisible(true); armed.current = true; localMode.current = local; restartAttempts.current = 0; }
     if (!armed.current) return;
     clearRestart();
     const Recognition = recognitionConstructor();
@@ -199,11 +207,13 @@ export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
   };
   beginRef.current = begin;
   const active = status === 'starting' || status === 'listening' || status === 'paused';
+  const showAside = active || status==='detected' || (previewVisible && (recording.busy || recording.state==='saved'));
   const sample = () => { if (matchesVoiceSOS('HELP SAFEPATH')) detect('sample'); };
-  return <VoiceContext.Provider value={{status,message,active,localReady,localSetupBusy,stop,begin,prepareLocal,sample}}>
+  return <VoiceContext.Provider value={{recording,status,message,active,showAside,localReady,localSetupBusy,stop,begin,prepareLocal,sample}}>
     {children}
-    {(active || status==='detected') && <aside aria-label="Hands-free Voice SOS status" className="fixed bottom-20 sm:bottom-4 right-3 z-[2000] max-w-[280px] rounded-xl border border-indigo-500/50 bg-slate-900 p-3 text-xs text-white shadow-xl">
+    {showAside && <aside aria-label="Hands-free Voice SOS status" className="fixed bottom-20 sm:bottom-4 right-3 z-[2000] max-w-[280px] rounded-xl border border-indigo-500/50 bg-slate-900 p-3 text-xs text-white shadow-xl">
       <div role="status" aria-live="polite">{status==='detected' ? 'Simulated SOS triggered. No real alert sent.' : status==='paused' ? 'Voice SOS armed · paused' : 'Voice SOS armed · simulated'}</div>
+      {recording.panel}
       <button type="button" onClick={stop} className="mt-2 rounded-md border border-white/20 px-2 py-1">{status==='detected' ? 'Dismiss preview' : 'Disarm voice SOS'}</button>
     </aside>}
   </VoiceContext.Provider>;
@@ -212,13 +222,16 @@ export function VoiceSosProvider({ children }: { children: React.ReactNode }) {
 export function VoiceSosDemo() {
   const controls = useContext(VoiceContext);
   if (!controls) return null;
-  const { status, message, active, localReady, localSetupBusy, stop, begin, prepareLocal, sample } = controls;
+  const { recording, status, message, active, showAside, localReady, localSetupBusy, stop, begin, prepareLocal, sample } = controls;
   return (
     <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-3">
       <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center"><Mic className="w-6 h-6" /></div>
       <h3 className="text-base font-bold text-slate-900 dark:text-white">Voice Keyword SOS</h3>
       <p className="text-xs text-slate-500 dark:text-slate-400">Exam simulation. Arm Voice SOS once, then say "HELP ME" or "HELP SAFEPATH" on any page. The detected phrase activates a simulated SOS without sending alerts.</p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">Microphone use is optional; your browser may process speech through its speech service. SafePath does not save the recording or transcript. Listening stays armed as you navigate the website, pauses on hidden tabs, and ends when you disarm or close/reload the site.</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">Microphone use is optional; your browser may process speech through its speech service. Speech transcripts are not saved. Optional camera and microphone recording stays in this tab until downloaded or deleted; it uploads only when you explicitly enable backend saving below. Listening stays armed as you navigate the website, pauses on hidden tabs, and ends when you disarm or close/reload the site.</p>
+      <label className="block text-xs"><input type="checkbox" checked={recording.cloud.enabled} disabled={active || recording.busy} onChange={recording.cloud.toggle} /> Save recording and GPS in backend and enable private guardian sharing (authorized exam accounts; 24 hours)</label>
+      <button type="button" disabled={active || recording.busy || recording.state==='preparing'} onClick={recording.enabled ? recording.disable : recording.prepare} className="w-full rounded-xl border border-indigo-500 p-3 text-xs disabled:opacity-50">{recording.enabled ? 'Disable keyword video + audio recording' : recording.state==='preparing' ? 'Waiting for camera and microphone...' : 'Enable keyword video + audio recording'}</button>
+      {!showAside && recording.panel}
       <div role="status" aria-live="polite" className={'rounded-xl p-2 text-xs font-semibold ' + (status === 'detected' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200')}>{message}</div>
       <button type="button" disabled={localSetupBusy} onClick={active ? stop : () => begin(false)} className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">{active ? 'Stop listening' : 'Start listening'}</button>
       <button type="button" disabled={active || localSetupBusy} onClick={localReady ? () => begin(true) : prepareLocal} className="w-full py-2.5 px-3 rounded-xl border border-indigo-500 text-indigo-700 dark:text-indigo-300 text-xs font-bold disabled:opacity-50">{localSetupBusy ? 'Preparing on-device speech...' : localReady ? 'Start on-device listening' : 'Set up on-device speech (language pack)'}</button>

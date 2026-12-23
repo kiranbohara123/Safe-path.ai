@@ -14,7 +14,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [pinError, setPinError] = React.useState(false);
 
   // Check if we are on a dedicated view like Guardian Tracking
-  const isDedicatedView = location.pathname.startsWith('/track/');
+  const isDedicatedView = location.pathname.startsWith('/track/') || location.pathname === '/voice-alert';
 
   const handleCancelSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +40,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <FakeCallModal />
 
       {/* Global High-Priority Emergency SOS Overlay */}
-      {isSOSActive && (
+      {isSOSActive && location.pathname !== '/voice-alert' && (
         <div className="fixed inset-0 z-50 bg-red-950/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-white animate-in zoom-in-95 duration-200">
           
           <div className="max-w-md w-full text-center space-y-6">
@@ -50,20 +50,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
 
             <div>
-              <h1 className="text-3xl font-extrabold text-white tracking-tight">EMERGENCY SOS ACTIVE</h1>
+              <h1 className="text-3xl font-extrabold text-white tracking-tight">SOS PREVIEW ACTIVE</h1>
               <p className="text-red-200 text-sm mt-2">
-                Live GPS coordinates, battery level, and audio clip are being broadcasted to your trusted guardians and nearby police units.
+                Local SOS demonstration. No emergency service or guardian has been notified. Use your phone to contact emergency services if needed.
               </p>
             </div>
 
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-3 pt-2">
               <a
-                href="tel:911"
+                href="tel:112"
                 className="py-3 px-4 rounded-2xl bg-white text-red-600 font-bold text-sm flex items-center justify-center gap-2 shadow-xl hover:bg-slate-100"
               >
                 <Phone className="w-4 h-4" />
-                <span>Call Police 911</span>
+                <span>India: 112</span>
               </a>
               <button
                 onClick={toggleSiren}
@@ -79,7 +79,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
             {/* Deactivation Form */}
             <div className="bg-red-900/40 border border-red-800 rounded-3xl p-5 text-left space-y-3">
-              <p className="text-xs font-semibold text-red-200">Safe Deactivation (Default PIN: 1234)</p>
+              <p className="text-xs font-semibold text-red-200">End demonstration (PIN: 1234)</p>
               <form onSubmit={handleCancelSubmit} className="flex gap-2" autoComplete="off">
                 <input
                   type="password"
