@@ -35,3 +35,9 @@ docker compose -f deploy/compose.check.yaml down
 ```
 
 Wait for the health check at http://127.0.0.1:18137/health before running the script. The check creates one synthetic account in a temporary MongoDB instance. The isolated stack uses temporary filesystems and its own project name.
+
+## Permanent private demo and safe-haven enrollment
+
+Set EXAM_RIDE_NO_EXPIRY=true only for the explicitly configured original EXAM_RIDE_PASSENGER_ID and EXAM_RIDE_DRIVER_ID. Never expose these account credentials publicly. The independent EXAM_RIDE_TEST_* pair still requires a future expiry. Unset the flag to restore expiry enforcement. This enables isolated simulated ride and exam recording features, not real dispatch.
+
+Representatives can submit private applications at /safe-haven-enrollment. An existing database administrator can independently verify authority and consent, review, or revoke. Applicants can withdraw their own requests. Approval does not add a facility to the public map or activate alert delivery; contact onboarding, delivery consent, recipient verification, and acknowledged alerts are separate future work. No administrator is created or promoted automatically.

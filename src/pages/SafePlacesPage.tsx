@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Shield, 
   MapPin, 
@@ -43,13 +43,13 @@ export const SafePlacesPage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
             <Shield className="w-3.5 h-3.5" />
-            <span>Verified Refuges & Havens</span>
+            <span>Illustrative directory</span>
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Safe Places Directory
           </h1>
           <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">
-            24/7 Police Precincts, Hospital Trauma Desks, Illuminated Pharmacies, and CCTV Monitored Transit Waiting Areas.
+            Sample facility listings, not verified operational availability or registered alert recipients. Use the route map for public-source nearby facilities.
           </p>
         </div>
 
@@ -66,6 +66,7 @@ export const SafePlacesPage: React.FC = () => {
         </div>
       </div>
 
+      <Link to="/safe-haven-enrollment" className="inline-flex rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-slate-950">Enroll a safe haven / review applications</Link>
       {/* Category Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 text-xs font-semibold">
         {[
@@ -105,7 +106,7 @@ export const SafePlacesPage: React.FC = () => {
                   <div>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white leading-tight">{place.name}</h3>
                     <span className="text-[11px] font-semibold text-emerald-600">
-                      🟢 {place.isOpen24Hours ? 'Open 24/7' : 'Open Now'} • {place.distance} away
+                      🟢 Sample hours, unverified • {place.distance} away
                     </span>
                   </div>
                 </div>
@@ -143,11 +144,11 @@ export const SafePlacesPage: React.FC = () => {
               </button>
 
               <a
-                href={`tel:${place.phone}`}
+                aria-disabled="true"
                 className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center gap-1"
               >
                 <Phone className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Call</span>
+                <span>Sample only</span>
               </a>
             </div>
 

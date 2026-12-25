@@ -21,6 +21,7 @@ import { GuardianPage } from './pages/GuardianPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { ReportPage } from './pages/ReportPage';
 import { SafePlacesPage } from './pages/SafePlacesPage';
+import { SafeHavenEnrollmentPage } from './pages/SafeHavenEnrollmentPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { AchievementsPage } from './pages/AchievementsPage';
@@ -75,6 +76,7 @@ export function App() {
                     <Route path="/community" element={<CommunityPage />} />
                     <Route path="/report" element={<ReportPage />} />
                     <Route path="/safe-places" element={<SafePlacesPage />} />
+                    <Route path="/safe-haven-enrollment" element={<SafeHavenEnrollmentPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/history" element={<HistoryPage />} />
                     <Route path="/achievements" element={<AchievementsPage />} />

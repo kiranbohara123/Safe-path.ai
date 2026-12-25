@@ -1,0 +1,72 @@
+import request from 'supertest';
+import express from 'express';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import router from '../safe-haven-enrollment.routes';
+import { SafeHavenEnrollment } from '../safe-haven-enrollment.model';
+import { SafePlace } from '../safe-place.model';
+import { User, Role } from '../../users/user.model';
+import { AuthService } from '../../auth/auth.service';
+
+const app=express();
+app.use(express.json());
+app.use('/enrollments',router);
+app.use((err:any,_req:any,res:any,_next:any)=>res.status(err.statusCode||500).json({message:err.message}));
+let mongo:MongoMemoryServer;
+let owner:string,other:string,admin:string,moderator:string;
+async function account(email:string,role:Role) {
+  const user=await User.create({firstName:'Synthetic',lastName:'Test',email,password:'Test-only-123456',role});
+  return 'Bearer '+AuthService.generateAccessToken(user.id,role);
+}
+const fields={name:'Synthetic Test Hospital',type:'hospital',address:'Test address only',latitude:12.97,longitude:77.59,representativeRole:'Testing coordinator',contactEmail:'staff@example.invalid',authorizedRepresentative:true,consent:true};
+beforeAll(async()=>{
+  mongo=await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  await SafeHavenEnrollment.init();
+  owner=await account('owner@example.invalid',Role.USER);
+  other=await account('other@example.invalid',Role.USER);
+  admin=await account('admin@example.invalid',Role.ADMIN);
+  moderator=await account('moderator@example.invalid',Role.MODERATOR);
+},60000);
+afterAll(async()=>{await mongoose.disconnect();if(mongo)await mongo.stop();});
+it('requires login, explicit consent and valid strict inputs, protects private review and ownership',async()=>{
+  await request(app).get('/enrollments/mine').expect(401);
+  await request(app).post('/enrollments').set('Authorization',owner).send({...fields,consent:false}).expect(400);
+  await request(app).post('/enrollments').set('Authorization',owner).send({...fields,latitude:91}).expect(400);
+  await request(app).post('/enrollments').set('Authorization',owner).send({...fields,status:'approved',alertsEnabled:true}).expect(400);
+  const create=await request(app).post('/enrollments').set('Authorization',owner).send(fields).expect(201);
+  const id=create.body.data.id;
+  expect(create.body.data.status).toBe('pending');
+  expect(create.body.data.alertsEnabled).toBe(false);
+  await request(app).post('/enrollments').set('Authorization',owner).send({...fields,name:fields.name.toUpperCase()}).expect(409);
+  const privateList=await request(app).get('/enrollments/mine').set('Authorization',other).expect(200);
+  expect(privateList.body.data.applications).toEqual([]);
+  await request(app).get('/enrollments/review').set('Authorization',owner).expect(403);
+  await request(app).get('/enrollments/review').set('Authorization',moderator).expect(403);
+  await request(app).patch('/enrollments/'+id+'/review').set('Authorization',other).send({decision:'approved',note:'forged',independentlyVerified:true}).expect(403);
+  await request(app).patch('/enrollments/'+id+'/withdraw').set('Authorization',other).expect(404);
+  const list=await request(app).get('/enrollments/review').set('Authorization',admin).expect(200);
+  expect(list.body.data.applications[0].contactEmail).toBe(fields.contactEmail);
+  expect(list.headers['cache-control']).toBe('no-store');
+  await request(app).patch('/enrollments/'+id+'/review').set('Authorization',admin).send({decision:'approved',note:'No proof',independentlyVerified:false}).expect(400);
+  const approved=await request(app).patch('/enrollments/'+id+'/review').set('Authorization',admin).send({decision:'approved',note:'Synthetic verified test',independentlyVerified:true}).expect(200);
+  expect(approved.body.data.status).toBe('approved');
+  expect(approved.body.data.alertsEnabled).toBe(false);
+  expect(await SafePlace.countDocuments()).toBe(0);
+  await request(app).patch('/enrollments/'+id+'/review').set('Authorization',admin).send({decision:'rejected',note:'Already reviewed'}).expect(409);
+  const withdrawn=await request(app).patch('/enrollments/'+id+'/withdraw').set('Authorization',owner).expect(200);
+  expect(withdrawn.body.data.status).toBe('withdrawn');
+  await request(app).patch('/enrollments/'+id+'/review').set('Authorization',admin).send({decision:'approved',note:'No',independentlyVerified:true}).expect(409);
+});
+it('allows rejection and revocation, prevents self-approval',async()=>{
+  const create=await request(app).post('/enrollments').set('Authorization',other).send({...fields,name:'Test reject'}).expect(201);
+  await request(app).patch('/enrollments/'+create.body.data.id+'/review').set('Authorization',admin).send({decision:'rejected',note:'Not authorized'}).expect(200);
+  const revoke=await request(app).post('/enrollments').set('Authorization',other).send({...fields,name:'Test revoke'}).expect(201);
+  const path='/enrollments/'+revoke.body.data.id+'/review';
+  await request(app).patch(path).set('Authorization',admin).send({decision:'approved',note:'Synthetic verification',independentlyVerified:true}).expect(200);
+  const result=await request(app).patch(path).set('Authorization',admin).send({decision:'revoked',note:'Consent expired'}).expect(200);
+  expect(result.body.data.status).toBe('revoked');
+  expect(result.body.data.alertsEnabled).toBe(false);
+  const own=await request(app).post('/enrollments').set('Authorization',admin).send({...fields,name:'Admin application'}).expect(201);
+  await request(app).patch('/enrollments/'+own.body.data.id+'/review').set('Authorization',admin).send({decision:'approved',note:'Self review',independentlyVerified:true}).expect(409);
+});
