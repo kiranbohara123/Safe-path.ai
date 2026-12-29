@@ -17,6 +17,8 @@ type PublishedCell = {
   classification: string | null;
 };
 type VerifiedPlace = {id: string; name: string; type: string; address: string; coordinates: LatLng};
+type FacilityItem = {id: string; name: string; kind: 'verified' | 'police' | 'hospital' | 'sample';
+  coordinates: LatLng; detail: string; sourceUrl?: string};
 type Props = {
   routes: RouteOption[];
   selectedRouteId?: string;
@@ -100,6 +102,15 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   const selectedCell = cells.find(cell => cell.cellId === selectedCellId);
   const activeRoute = routes.find(route => route.id === selectedRouteId) || routes[0];
   const listedFacilities = React.useMemo(() => sampleData ? [] : getRouteFacilities(activeRoute?.coordinates), [sampleData, activeRoute?.coordinates]);
+  const facilityItems = React.useMemo<FacilityItem[]>(() => [
+    ...verifiedPlaces.map(place => ({id: `verified-${place.id}`, name: place.name, kind: 'verified' as const,
+      coordinates: place.coordinates, detail: `Verified directory listing · ${place.type}. Availability and emergency response are not confirmed. ${place.address}`})),
+    ...listedFacilities.map(place => ({id: `public-${place.id}`, name: place.name, kind: place.kind,
+      coordinates: place.coordinates, detail: `Public ${place.kind} listing · ${place.distanceMeters} m straight-line from the route. Hours and emergency response are unverified.`,
+      sourceUrl: place.sourceUrl})),
+    ...(sampleData ? samplePlaces.map(place => ({id: `sample-${place.id}`, name: place.name, kind: 'sample' as const,
+      coordinates: place.coordinates, detail: 'Illustrative sample place. This is not a verified facility or emergency contact.'})) : []),
+  ], [verifiedPlaces, listedFacilities, sampleData, samplePlaces]);
   const providerLabel = activeRoute?.routingProvider?.startsWith('graphhopper') ? 'GraphHopper' :
     activeRoute?.routingProvider?.startsWith('osrm') ? 'OSRM' : 'Server';
 
@@ -343,34 +354,66 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   React.useEffect(() => {
     const instance = map.current;
     if (!ready || !instance) return;
-    facilityMarkers.current.forEach(marker => marker.remove());
-    facilityMarkers.current = [];
-    const add = (point: LatLng, name: string, kind: string, detail: string, sourceUrl?: string) => {
-      if (!validPoint(point)) return;
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.className = `sp-mapbox-facility sp-mapbox-facility-${kind}`;
-      element.textContent = kind === 'sample' ? '◇' : kind === 'verified' ? '✓' : '＋';
-      element.setAttribute('aria-label', `${name}. ${detail}`);
-      element.title = `${name} · ${detail}`;
-      const content = document.createElement('div');
-      content.className = 'sp-mapbox-facility-popup';
-      const heading = document.createElement('strong'); heading.textContent = name; content.append(heading);
-      const note = document.createElement('p'); note.textContent = detail; content.append(note);
-      if (sourceUrl) {
-        const link = document.createElement('a'); link.href = sourceUrl; link.target = '_blank';
-        link.rel = 'noopener noreferrer'; link.textContent = 'View public data source'; content.append(link);
+    const render = () => {
+      facilityMarkers.current.forEach(marker => marker.remove());
+      facilityMarkers.current = [];
+      const groups: {items: FacilityItem[]; x: number; y: number}[] = [];
+      for (const item of facilityItems.filter(place => validPoint(place.coordinates))) {
+        const pixel = instance.project(toLngLat(item.coordinates));
+        const group = groups.find(candidate => Math.hypot(candidate.x - pixel.x, candidate.y - pixel.y) < 52);
+        if (group) {
+          group.x = (group.x * group.items.length + pixel.x) / (group.items.length + 1);
+          group.y = (group.y * group.items.length + pixel.y) / (group.items.length + 1);
+          group.items.push(item);
+        } else groups.push({items: [item], x: pixel.x, y: pixel.y});
       }
-      facilityMarkers.current.push(new mapboxgl.Marker({element}).setLngLat(toLngLat(point))
-        .setPopup(new mapboxgl.Popup({offset: 18}).setDOMContent(content)).addTo(instance));
+      for (const group of groups) {
+        const items = group.items;
+        const center: LatLng = [items.reduce((sum, item) => sum + item.coordinates[0], 0) / items.length,
+          items.reduce((sum, item) => sum + item.coordinates[1], 0) / items.length];
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = items.length > 1 ? 'sp-mapbox-facility sp-mapbox-facility-cluster' :
+          `sp-mapbox-facility sp-mapbox-facility-${items[0].kind}`;
+        element.textContent = items.length > 1 ? String(items.length) :
+          items[0].kind === 'hospital' ? 'H' : items[0].kind === 'police' ? 'P' : items[0].kind === 'verified' ? '✓' : '◇';
+        element.setAttribute('aria-label', items.length > 1 ? `${items.length} nearby facilities. Select to inspect the group.` :
+          `${items[0].name}. ${items[0].detail}`);
+        element.title = items.length > 1 ? `${items.length} nearby places · select for names` : `${items[0].name} · ${items[0].detail}`;
+        const content = document.createElement('div');
+        content.className = 'sp-mapbox-facility-popup';
+        const heading = document.createElement('strong');
+        heading.textContent = items.length > 1 ? `${items.length} nearby places` : items[0].name;
+        content.append(heading);
+        if (items.length > 1) {
+          const list = document.createElement('ul');
+          for (const item of items) {
+            const row = document.createElement('li');
+            row.textContent = `${item.kind === 'verified' ? 'Verified directory' : item.kind === 'sample' ? 'Sample' : item.kind} · ${item.name}`;
+            list.append(row);
+          }
+          content.append(list);
+          const zoom = document.createElement('button');
+          zoom.type = 'button'; zoom.textContent = 'Zoom in to separate places';
+          zoom.addEventListener('click', () => instance.easeTo({center: toLngLat(center), zoom: Math.min(18, instance.getZoom() + 2), duration: 500}));
+          content.append(zoom);
+        } else {
+          const note = document.createElement('p'); note.textContent = items[0].detail; content.append(note);
+          if (items[0].sourceUrl) {
+            const link = document.createElement('a'); link.href = items[0].sourceUrl;
+            link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View public data source'; content.append(link);
+          }
+        }
+        facilityMarkers.current.push(new mapboxgl.Marker({element}).setLngLat(toLngLat(center))
+          .setPopup(new mapboxgl.Popup({offset: 20}).setDOMContent(content)).addTo(instance));
+      }
     };
-    for (const place of verifiedPlaces) add(place.coordinates, place.name, 'verified',
-      `Verified directory listing · ${place.type}. Availability and emergency response are not confirmed. ${place.address}`);
-    for (const place of listedFacilities) add(place.coordinates, place.name, 'public',
-      `Public ${place.kind} listing · ${place.distanceMeters} m straight-line from the route. Hours and emergency response are unverified.`, place.sourceUrl);
-    if (sampleData) for (const place of samplePlaces) add(place.coordinates, place.name, 'sample',
-      'Illustrative sample place. This is not a verified facility or emergency contact.');
-  }, [ready, verifiedPlaces, listedFacilities, sampleData, samplePlaces]);
+    render();
+    instance.on('moveend', render);
+    instance.on('resize', render);
+    return () => {instance.off('moveend', render); instance.off('resize', render);
+      facilityMarkers.current.forEach(marker => marker.remove()); facilityMarkers.current = [];};
+  }, [ready, facilityItems]);
 
   React.useEffect(() => {
     const instance = map.current;
@@ -383,7 +426,9 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
       element.setAttribute('role', 'img');
       element.setAttribute('aria-label', label);
       element.title = label;
-      markers.current.push(new mapboxgl.Marker({element}).setLngLat(toLngLat(position)).addTo(instance));
+      element.textContent = kind === 'pickup' ? 'A · PICKUP' : kind === 'destination' ? 'B · DROP' : 'DRIVER';
+      markers.current.push(new mapboxgl.Marker({element, anchor: kind === 'driver' ? 'center' : 'bottom',
+        offset: kind === 'driver' ? [0, 0] : [0, -7]}).setLngLat(toLngLat(position)).addTo(instance));
     };
     addMarker(userLocation, 'Pickup location', 'pickup');
     const active = routes.find(route => route.id === selectedRouteId) || routes[0];
@@ -422,6 +467,12 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
       <small className="sp-mapbox-facility-status" role="status">{verifiedPlaces.length} verified directory places · {listedFacilities.length} public route facilities{sampleData ? ` · ${samplePlaces.length} sample places` : ''}. {facilityState}</small>
       {sampleData && showRiskZones && <small className="sp-mapbox-sample-note">Rose areas are illustrative sample zones, not measured risk.</small>}
     </div>
+    {!sampleData && facilityItems.length > 0 && <div className="sp-mapbox-facility-legend" aria-label="Facility marker legend">
+      <span><b className="sp-mapbox-key-police">P</b>Police</span>
+      <span><b className="sp-mapbox-key-hospital">H</b>Hospital</span>
+      {verifiedPlaces.length > 0 && <span><b className="sp-mapbox-key-verified">✓</b>Verified directory</span>}
+      <small>Tap for details · number = nearby group</small>
+    </div>}
     <div className="sp-mapbox-style-controls">
       {satelliteEnabled ? <button type="button" className="sp-mapbox-style" onClick={toggleStyle}>{satellite ? 'Navigation map' : 'Satellite view'}</button> : <span className="sp-mapbox-trial-note">Navigation map · Satellite not enabled</span>}
       <button type="button" className="sp-mapbox-style" aria-pressed={threeD} onClick={() => setThreeD(value => !value)}>{threeD ? '2D view' : '3D view'}</button>
