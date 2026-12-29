@@ -1,8 +1,9 @@
 import React from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import type { RouteOption } from '../../types';
+import type { RouteOption, SafePlace, IncidentReport } from '../../types';
 import { globalSocket } from '../../context/SafetyContext';
+import { getRouteFacilities } from '../../data/routeFacilities';
 
 type LatLng = [number, number];
 type PublishedCell = {
@@ -13,7 +14,9 @@ type PublishedCell = {
   dataStatus: string;
   freshness: string;
   evidenceQuality: string;
+  classification: string | null;
 };
+type VerifiedPlace = {id: string; name: string; type: string; address: string; coordinates: LatLng};
 type Props = {
   routes: RouteOption[];
   selectedRouteId?: string;
@@ -26,15 +29,30 @@ type Props = {
   token: string;
   satelliteEnabled?: boolean;
   nightMode?: boolean;
+  samplePlaces?: SafePlace[];
+  sampleIncidents?: IncidentReport[];
+  showRiskZones?: boolean;
+  areaEvidenceRequested?: boolean;
 };
 
 const toLngLat = ([lat, lng]: LatLng): [number, number] => [lng, lat];
 const colors = {safest: '#42dfaa', balanced: '#67aaff', fastest: '#ffcd67'};
+const validPoint = (point: unknown): point is LatLng => Array.isArray(point) && point.length === 2 &&
+  point.every(Number.isFinite) && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
+const sampleZone = (center: LatLng, radiusMeters: number): [number, number][] => {
+  const latRadius = radiusMeters / 111_000;
+  const lngRadius = latRadius / Math.max(0.1, Math.cos(center[0] * Math.PI / 180));
+  return Array.from({length: 33}, (_, index) => {
+    const angle = index * Math.PI * 2 / 32;
+    return [center[1] + Math.cos(angle) * lngRadius, center[0] + Math.sin(angle) * latRadius];
+  });
+};
 
-export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocation, driverLocation, driverSimulated, sampleData, onFallback, token, satelliteEnabled = false, nightMode = false}: Props) {
+export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocation, driverLocation, driverSimulated, sampleData, onFallback, token, satelliteEnabled = false, nightMode = false, samplePlaces = [], sampleIncidents = [], showRiskZones = false, areaEvidenceRequested = false}: Props) {
   const host = React.useRef<HTMLDivElement>(null);
   const map = React.useRef<mapboxgl.Map | null>(null);
   const markers = React.useRef<mapboxgl.Marker[]>([]);
+  const facilityMarkers = React.useRef<mapboxgl.Marker[]>([]);
   const [ready, setReady] = React.useState(false);
   const [satellite, setSatellite] = React.useState(satelliteEnabled);
   const [threeD, setThreeD] = React.useState(true);
@@ -43,6 +61,8 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   const [cells, setCells] = React.useState<PublishedCell[]>([]);
   const [cellState, setCellState] = React.useState('Turn on cell intelligence to inspect published evidence.');
   const [selectedCellId, setSelectedCellId] = React.useState<string | null>(null);
+  const [verifiedPlaces, setVerifiedPlaces] = React.useState<VerifiedPlace[]>([]);
+  const [facilityState, setFacilityState] = React.useState('Checking nearby facilities…');
   const fallbackRef = React.useRef(onFallback);
   fallbackRef.current = onFallback;
   const fallbackTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,17 +84,26 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
     type: 'FeatureCollection' as const,
     features: cells.map(cell => {
       const [minLat, minLng, maxLat, maxLng] = cell.bounds;
-      return {type: 'Feature' as const, properties: {cellId: cell.cellId}, geometry: {
+      return {type: 'Feature' as const, properties: {cellId: cell.cellId, classification: cell.classification || 'UNASSESSED'}, geometry: {
         type: 'Polygon' as const, coordinates: [[
           [minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat],
         ]],
       }};
     }),
   }), [cells]);
+  const sampleRiskData = React.useMemo(() => ({type: 'FeatureCollection' as const,
+    features: sampleData && showRiskZones ? sampleIncidents.filter(incident => incident.status === 'active' && validPoint(incident.coordinates)).map(incident => ({
+      type: 'Feature' as const, properties: {kind: 'illustrative'}, geometry: {type: 'Polygon' as const,
+        coordinates: [sampleZone(incident.coordinates, incident.severity === 'critical' ? 180 : 105)]},
+    })) : [],
+  }), [sampleData, showRiskZones, sampleIncidents]);
   const selectedCell = cells.find(cell => cell.cellId === selectedCellId);
   const activeRoute = routes.find(route => route.id === selectedRouteId) || routes[0];
+  const listedFacilities = React.useMemo(() => sampleData ? [] : getRouteFacilities(activeRoute?.coordinates), [sampleData, activeRoute?.coordinates]);
   const providerLabel = activeRoute?.routingProvider?.startsWith('graphhopper') ? 'GraphHopper' :
     activeRoute?.routingProvider?.startsWith('osrm') ? 'OSRM' : 'Server';
+
+  React.useEffect(() => {setShowCells(!sampleData && areaEvidenceRequested);}, [sampleData, areaEvidenceRequested]);
 
   React.useEffect(() => {
     if (!host.current || !token) return;
@@ -114,11 +143,16 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
     observer.observe(host.current);
     instance.addControl(new mapboxgl.NavigationControl({showCompass: true}), 'bottom-right');
     const onStyle = () => {
+      if (!instance.getSource('sp-sample-risk')) instance.addSource('sp-sample-risk', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+      if (!instance.getLayer('sp-sample-risk-fill')) instance.addLayer({id: 'sp-sample-risk-fill', type: 'fill', source: 'sp-sample-risk',
+        paint: {'fill-color': '#fb7185', 'fill-opacity': 0.20}});
+      if (!instance.getLayer('sp-sample-risk-line')) instance.addLayer({id: 'sp-sample-risk-line', type: 'line', source: 'sp-sample-risk',
+        paint: {'line-color': '#fb7185', 'line-width': 2, 'line-dasharray': [2, 2]}});
       if (!instance.getSource('sp-cells')) instance.addSource('sp-cells', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
       if (!instance.getLayer('sp-cell-fill')) instance.addLayer({id: 'sp-cell-fill', type: 'fill', source: 'sp-cells',
-        paint: {'fill-color': '#42dfaa', 'fill-opacity': 0.16}});
+        paint: {'fill-color': ['match', ['get', 'classification'], 'ELEVATED_RISK', '#fb7185', 'MODERATE_RISK', '#fbbf24', 'LOW_RISK', '#42dfaa', '#94a3b8'], 'fill-opacity': 0.20}});
       if (!instance.getLayer('sp-cell-outline')) instance.addLayer({id: 'sp-cell-outline', type: 'line', source: 'sp-cells',
-        paint: {'line-color': '#0d705e', 'line-width': 1.5, 'line-opacity': 0.8}});
+        paint: {'line-color': ['match', ['get', 'classification'], 'ELEVATED_RISK', '#be123c', 'MODERATE_RISK', '#b45309', 'LOW_RISK', '#0d705e', '#64748b'], 'line-width': 1.5, 'line-opacity': 0.85}});
       if (!instance.getSource('sp-routes')) instance.addSource('sp-routes', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
       if (!instance.getLayer('sp-route-outline')) instance.addLayer({id: 'sp-route-outline', type: 'line', source: 'sp-routes',
         layout: {'line-cap': 'round', 'line-join': 'round'},
@@ -153,7 +187,9 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
     instance.on('idle', () => {
       if (instance.loaded()) { clearFallback(); setFailed(false); }
     });
-    return () => {clearFallback(); observer.disconnect(); markers.current.forEach(marker => marker.remove()); markers.current = []; instance.remove(); map.current = null; mapboxgl.maxParallelImageRequests = previousParallelImages;};
+    return () => {clearFallback(); observer.disconnect(); markers.current.forEach(marker => marker.remove()); markers.current = [];
+      facilityMarkers.current.forEach(marker => marker.remove()); facilityMarkers.current = [];
+      instance.remove(); map.current = null; mapboxgl.maxParallelImageRequests = previousParallelImages;};
     // Initialize only once; data and markers are updated in separate effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -181,6 +217,12 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
     if (!ready || !instance) return;
     (instance.getSource('sp-cells') as mapboxgl.GeoJSONSource | undefined)?.setData(cellData);
   }, [ready, cellData]);
+
+  React.useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    (instance.getSource('sp-sample-risk') as mapboxgl.GeoJSONSource | undefined)?.setData(sampleRiskData);
+  }, [ready, sampleRiskData]);
 
   React.useEffect(() => {
     if (!ready || !map.current) return;
@@ -266,6 +308,73 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   React.useEffect(() => {
     const instance = map.current;
     if (!ready || !instance) return;
+    let active = true;
+    let request: AbortController | null = null;
+    const refresh = async () => {
+      request?.abort();
+      request = new AbortController();
+      const center = instance.getCenter();
+      const params = new URLSearchParams({lat: String(center.lat), lng: String(center.lng), distance: '3000'});
+      try {
+        const response = await fetch(`/api/v1/safe-places/nearby?${params}`, {signal: request.signal});
+        if (!response.ok) throw new Error('Verified directory unavailable.');
+        const body = await response.json();
+        if (!Array.isArray(body.data?.places)) throw new Error('Verified directory unavailable.');
+        if (!active) return;
+        const next: VerifiedPlace[] = body.data.places.filter((place: any) => place.isVerified === true &&
+          typeof place.name === 'string' && Array.isArray(place.location?.coordinates) &&
+          validPoint([place.location.coordinates[1], place.location.coordinates[0]])).slice(0, 24).map((place: any) => ({
+            id: String(place._id), name: place.name, type: String(place.type || 'facility'),
+            address: String(place.address || ''), coordinates: [place.location.coordinates[1], place.location.coordinates[0]],
+          }));
+        setVerifiedPlaces(next);
+        setFacilityState(next.length ? `${next.length} verified directory places nearby` : 'No verified directory places nearby.');
+      } catch (error) {
+        if (!active || (error instanceof DOMException && error.name === 'AbortError')) return;
+        setVerifiedPlaces([]);
+        setFacilityState('Verified directory unavailable.');
+      }
+    };
+    void refresh();
+    instance.on('moveend', refresh);
+    return () => {active = false; request?.abort(); instance.off('moveend', refresh);};
+  }, [ready]);
+
+  React.useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    facilityMarkers.current.forEach(marker => marker.remove());
+    facilityMarkers.current = [];
+    const add = (point: LatLng, name: string, kind: string, detail: string, sourceUrl?: string) => {
+      if (!validPoint(point)) return;
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.className = `sp-mapbox-facility sp-mapbox-facility-${kind}`;
+      element.textContent = kind === 'sample' ? '◇' : kind === 'verified' ? '✓' : '＋';
+      element.setAttribute('aria-label', `${name}. ${detail}`);
+      element.title = `${name} · ${detail}`;
+      const content = document.createElement('div');
+      content.className = 'sp-mapbox-facility-popup';
+      const heading = document.createElement('strong'); heading.textContent = name; content.append(heading);
+      const note = document.createElement('p'); note.textContent = detail; content.append(note);
+      if (sourceUrl) {
+        const link = document.createElement('a'); link.href = sourceUrl; link.target = '_blank';
+        link.rel = 'noopener noreferrer'; link.textContent = 'View public data source'; content.append(link);
+      }
+      facilityMarkers.current.push(new mapboxgl.Marker({element}).setLngLat(toLngLat(point))
+        .setPopup(new mapboxgl.Popup({offset: 18}).setDOMContent(content)).addTo(instance));
+    };
+    for (const place of verifiedPlaces) add(place.coordinates, place.name, 'verified',
+      `Verified directory listing · ${place.type}. Availability and emergency response are not confirmed. ${place.address}`);
+    for (const place of listedFacilities) add(place.coordinates, place.name, 'public',
+      `Public ${place.kind} listing · ${place.distanceMeters} m straight-line from the route. Hours and emergency response are unverified.`, place.sourceUrl);
+    if (sampleData) for (const place of samplePlaces) add(place.coordinates, place.name, 'sample',
+      'Illustrative sample place. This is not a verified facility or emergency contact.');
+  }, [ready, verifiedPlaces, listedFacilities, sampleData, samplePlaces]);
+
+  React.useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
     markers.current.forEach(marker => marker.remove());
     markers.current = [];
     const addMarker = (position: LatLng, label: string, kind: string) => {
@@ -310,6 +419,8 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
         <div><span>Safety evidence</span><strong>{sampleData ? 'Sample' : typeof activeRoute.safetyScore === 'number' ? `${activeRoute.safetyScore}/100` : 'Unassessed'}</strong></div>
       </div>}
       <small>{routes.length === 0 ? 'Choose locations and try routing again.' : sampleData ? 'Illustrative journey; no live safety prediction.' : `${providerLabel}${activeRoute?.routingProvider?.includes('fallback') ? ' fallback' : ''} route · Safety scores reflect available evidence, not a guarantee.`}</small>
+      <small className="sp-mapbox-facility-status" role="status">{verifiedPlaces.length} verified directory places · {listedFacilities.length} public route facilities{sampleData ? ` · ${samplePlaces.length} sample places` : ''}. {facilityState}</small>
+      {sampleData && showRiskZones && <small className="sp-mapbox-sample-note">Rose areas are illustrative sample zones, not measured risk.</small>}
     </div>
     <div className="sp-mapbox-style-controls">
       {satelliteEnabled ? <button type="button" className="sp-mapbox-style" onClick={toggleStyle}>{satellite ? 'Navigation map' : 'Satellite view'}</button> : <span className="sp-mapbox-trial-note">Navigation map · Satellite not enabled</span>}

@@ -115,7 +115,7 @@ export const MapPage: React.FC = () => {
 
   const [showSafetySettings, setShowSafetySettings] = useState(false);
   const [showDashcam, setShowDashcam] = useState(false);
-  const [showCrimeHeatmap, setShowCrimeHeatmap] = useState(false);
+  const [showCrimeHeatmap, setShowCrimeHeatmap] = useState(true);
   const [showFakeCall, setShowFakeCall] = useState(false);
   const [showSafetyTimer, setShowSafetyTimer] = useState(false);
   const [showAR, setShowAR] = useState(false);
@@ -783,6 +783,10 @@ export const MapPage: React.FC = () => {
             driverLocation={driverLocation}
             driverSimulated={isRideSimulation}
             sampleData={!routeConfirmed}
+            samplePlaces={globalSafePlaces}
+            sampleIncidents={globalIncidents}
+            showRiskZones={showCrimeHeatmap}
+            areaEvidenceRequested={showCrimeHeatmap}
             onFallback={() => {setUseBasicMap(true); showToast('Basic map enabled', 'Routes and trip details are preserved.', 'info');}}
           /></React.Suspense> : <LeafletMap
             routes={routes}
@@ -846,7 +850,7 @@ export const MapPage: React.FC = () => {
             }`}
           >
             <AlertTriangle className="w-4 h-4" />
-            <span className="hidden sm:inline tracking-wide">Sample risk zones</span>
+            <span className="hidden sm:inline tracking-wide">{routeConfirmed ? 'Published area evidence' : 'Sample risk zones'}</span>
           </button>
 
           <button
