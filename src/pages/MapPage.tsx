@@ -810,6 +810,7 @@ export const MapPage: React.FC = () => {
         {/* Top Floating Map Controls */}
         <div className="sp-tools absolute top-3 right-3 z-20 flex flex-col gap-2">
           <button aria-expanded={toolsOpen} onClick={()=>setToolsOpen(!toolsOpen)}><Settings2 size={16}/> {toolsOpen?'Close tools':'Tools'}</button>
+          {mapboxToken && useBasicMap && <button type="button" onClick={()=>setUseBasicMap(false)}>Try premium map</button>}
           {toolsOpen && <>
           <button
             onClick={() => setShowAR(true)} aria-label="AR Safe-Walk"
