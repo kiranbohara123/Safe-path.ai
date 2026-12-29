@@ -177,14 +177,14 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   return <div className="sp-mapbox-shell">
     <div ref={host} className="sp-mapbox-canvas" aria-label="Interactive ride map" />
     <div className="sp-mapbox-status">
-      <span>{sampleData ? 'SAMPLE ROUTES' : 'SERVER ROUTE'}</span>
+      <span>{routes.length === 0 ? 'ROUTE UNAVAILABLE' : sampleData ? 'SAMPLE ROUTES' : 'SERVER ROUTE'}</span>
       <strong>{activeRoute?.name || 'Choose a route'}</strong>
       {activeRoute && <div className="sp-mapbox-metrics" aria-label="Selected route details">
         <div><span>Distance</span><strong>{activeRoute.distance || 'Unknown'}</strong></div>
         <div><span>Travel time</span><strong>{activeRoute.duration || 'Unknown'}</strong></div>
         <div><span>Safety evidence</span><strong>{sampleData ? 'Sample' : typeof activeRoute.safetyScore === 'number' ? `${activeRoute.safetyScore}/100` : 'Unassessed'}</strong></div>
       </div>}
-      <small>{sampleData ? 'Illustrative journey; no live safety prediction.' : `${providerLabel}${activeRoute?.routingProvider?.includes('fallback') ? ' fallback' : ''} route · Safety scores reflect available evidence, not a guarantee.`}</small>
+      <small>{routes.length === 0 ? 'Choose locations and try routing again.' : sampleData ? 'Illustrative journey; no live safety prediction.' : `${providerLabel}${activeRoute?.routingProvider?.includes('fallback') ? ' fallback' : ''} route · Safety scores reflect available evidence, not a guarantee.`}</small>
     </div>
     <div className="sp-mapbox-style-controls">
       {satelliteEnabled ? <button type="button" className="sp-mapbox-style" onClick={toggleStyle}>{satellite ? 'Navigation map' : 'Satellite view'}</button> : <span className="sp-mapbox-trial-note">Navigation map · Satellite not enabled</span>}

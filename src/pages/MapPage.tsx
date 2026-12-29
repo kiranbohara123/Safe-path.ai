@@ -147,6 +147,7 @@ export const MapPage: React.FC = () => {
   const [useBasicMap, setUseBasicMap] = useState(false);
   const [mapboxToken, setMapboxToken] = useState<string | null>(null);
   const [mapboxSatelliteEnabled, setMapboxSatelliteEnabled] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     fetch('/api/v1/map-config').then(response => response.ok ? response.json() : null)
@@ -160,7 +161,7 @@ export const MapPage: React.FC = () => {
     'City Hall, Manhattan':[40.7128,-74.0060], 'Union Square, Manhattan':[40.7359,-73.9911]
   };
   const choosePair = (from:string,to:string)=>{
-    setOriginInput(from); setDestinationInput(to); setRouteConfirmed(false);
+    setOriginInput(from); setDestinationInput(to); setRouteConfirmed(false); setRouteError(null);
   };
   const rate = (value:number) => {
     globalSocket.timeout(8000).emit('ride:rate',{rideId:receipt,rating:value},(error:Error|null,r:any)=>{
@@ -314,6 +315,7 @@ export const MapPage: React.FC = () => {
   const fetchAIRoutes = async (originCoords: [number, number], destCoords: [number, number]): Promise<boolean> => {
     setIsLoadingRoutes(true);
     setRouteConfirmed(false);
+    setRouteError(null);
     try {
       const token = localStorage.getItem('safepath_token');
       const response = await fetch('/api/v1/navigation/route', {
@@ -329,6 +331,10 @@ export const MapPage: React.FC = () => {
           destLng: destCoords[1], nightSafetyEnabled: night
         })
       });
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error(response.status === 429 ? 'The routing service is busy. Please try again shortly.' :
+          'The routing service is temporarily unavailable. Please try again.');
+      }
       const data = await response.json();
 
       const transformBackendRoute = (backendRoute: any): RouteOption => ({
@@ -379,9 +385,9 @@ export const MapPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to fetch AI routes', err);
-      // Fallback to offline mock routes for demo if backend is unavailable
-      setRoutes(MOCK_ROUTES);
-      setSelectedRoute(MOCK_ROUTES[0]);
+      setRouteError(err instanceof Error ? err.message : 'The routing service is temporarily unavailable. Please try again.');
+      setRoutes([]);
+      setSelectedRoute(null);
       setMapCenter(originCoords);
       setRouteConfirmed(false);
       return false;
@@ -404,7 +410,7 @@ export const MapPage: React.FC = () => {
       if (success) {
         showToast('Routes found', 'Review available routes and data confidence.', 'success');
       } else {
-        showToast('Live routing unavailable', 'The map displays sample routes. Use the presentation demo to rehearse.', 'warning');
+        showToast('Live routing unavailable', 'No route was returned. Please try again shortly.', 'warning');
       }
     } else {
       setIsLoadingRoutes(false);
@@ -576,7 +582,7 @@ export const MapPage: React.FC = () => {
                 <span>Where to?</span>
               </h2>
               <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                {routeConfirmed ? (selectedRoute?.warnings?.some(w=>w.startsWith("Cached OSRM route")) ? "Cached server route" : "Server route") : "Sample routes"}
+                {routeConfirmed ? (selectedRoute?.warnings?.some(w=>w.startsWith("Cached OSRM route")) ? "Cached server route" : "Server route") : routeError ? 'Route unavailable' : 'Sample routes'}
               </span>
             </div>
 
@@ -592,7 +598,7 @@ export const MapPage: React.FC = () => {
                 <input
                   type="text" disabled={isLoadingRoutes}
                   value={originInput}
-                  onChange={(e) => { setOriginInput(e.target.value); setRouteConfirmed(false); }}
+                  onChange={(e) => { setOriginInput(e.target.value); setRouteConfirmed(false); setRouteError(null); }}
                   placeholder="Start Location" aria-label="Pickup location"
                   className="w-full bg-transparent font-mono text-slate-200 focus:outline-none placeholder-slate-500"
                 />
@@ -603,7 +609,7 @@ export const MapPage: React.FC = () => {
                 <input
                   type="text" disabled={isLoadingRoutes}
                   value={destinationInput}
-                  onChange={(e) => { setDestinationInput(e.target.value); setRouteConfirmed(false); }}
+                  onChange={(e) => { setDestinationInput(e.target.value); setRouteConfirmed(false); setRouteError(null); }}
                   placeholder="Destination" aria-label="Destination"
                   className="w-full bg-transparent font-mono text-slate-200 focus:outline-none placeholder-slate-500"
                 />
@@ -697,6 +703,7 @@ export const MapPage: React.FC = () => {
               <span className="text-[10px] font-mono text-slate-500">Select a route</span>
             </div>
 
+            {routeError && <div role="alert" className="rounded-xl border border-amber-400/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">{routeError}</div>}
             {isLoadingRoutes ? (
               <div className="text-center text-xs font-mono text-emerald-500 py-8 animate-pulse">Comparing routes…</div>
             ) : (
