@@ -3,12 +3,14 @@ import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
 import { Footer } from './Footer';
+import './ride-experience.css';
 import { FakeCallModal } from '../sos/FakeCallModal';
 import { useSafety } from '../../context/SafetyContext';
 import { AlertTriangle, Phone, ShieldCheck } from 'lucide-react';
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
+  const isRideView = ['/map', '/driver'].includes(location.pathname);
   const { isSOSActive, cancelSOS, toggleSiren, isAudioSirenPlaying } = useSafety();
   const [pinInput, setPinInput] = React.useState('');
   const [pinError, setPinError] = React.useState(false);
@@ -28,12 +30,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-transparent text-slate-900 dark:text-slate-100 transition-colors duration-200 relative z-10">
+    <div className={`${isRideView ? 'ride-experience' : ''} min-h-screen flex flex-col bg-transparent text-slate-900 dark:text-slate-100 transition-colors duration-200 relative z-10`}>
       {!isDedicatedView && <Header />}
 
       <main className="flex-1 w-full">{children}</main>
 
-      {!isDedicatedView && <Footer />}
+      {!isDedicatedView && !isRideView && <Footer />}
       {!isDedicatedView && <MobileNav />}
 
       {/* Discrete Fake Call Modal */}

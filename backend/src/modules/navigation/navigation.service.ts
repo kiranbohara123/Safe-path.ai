@@ -189,7 +189,7 @@ export const getDirections = async (
       const x=comparison(a),y=comparison(b);
       return calculateGeometricOverlap(x.path,y.path)<0.85&&calculateGeometricOverlap(y.path,x.path)<0.85;
     };
-    if(env.NODE_ENV==='production'&&preset&&providerObj.capabilities.waypointRouting&&rawRoutes.length) {
+    if(env.NODE_ENV==='production'&&preset&&providerObj.capabilities.waypointRouting&&rawRoutes.length&&!providerResult.providerName.includes('fallback')&&!providerResult.providerName.includes('cached')) {
       const primary=rawRoutes[0];
       const selected=[primary];
       for(const r of rawRoutes.slice(1))if(selected.length<3&&selected.every(a=>distinct(a,r)))selected.push(r);
@@ -205,6 +205,7 @@ export const getDirections = async (
           const waypoint:[number,number]=[(sourceLng+destLng)/2-dlat*scale,(sourceLat+destLat)/2+dlng*scale];
           try {
             const extra=await providerObj.getRoute([sourceLng,sourceLat],[destLng,destLat],{profile:travelMode as any,alternatives:false,waypoints:[waypoint]});
+            if(extra.providerName!==providerResult.providerName)continue;
             for(const r of extra.routes)if(selected.length<3&&r.geometry.coordinates.length>1&&r.distance<=primary.distance*1.8&&r.duration<=primary.duration*1.8&&selected.every(a=>distinct(a,r)))selected.push(r);
           }catch(e){logger.warn('Optional route alternative unavailable');}
         }
@@ -228,7 +229,8 @@ export const getDirections = async (
       const journeyContext = buildJourneyContext(safetyAnalysis);
 
       return {
-        id: `route-osrm-${Date.now()}-${index}`,
+        id: `route-${providerResult.providerName}-${Date.now()}-${index}`,
+        routingProvider: providerResult.providerName,
         name: `Alternative Route ${index + 1}`,
         type: 'alternative',
         path: routeCoords,
@@ -269,10 +271,10 @@ export const getDirections = async (
 
     const ordered = applyProfileRouteOrdering(processedRoutes, profile);
     
-    const limited=ordered.some(r=>r.dataStatus==='LIMITED_DATA'&&r.riskLevel==='unknown');
+    const limited=ordered.some(r=>r.dataStatus!=='SUFFICIENT_DATA'||r.riskLevel==='unknown'||typeof r.safetyScore!=='number'||!Number.isFinite(r.safetyScore));
     if(limited) {
       const fastest=[...ordered].sort((a,b)=>a.estimatedTime-b.estimatedTime||a.distanceMeters-b.distanceMeters)[0];
-      const strongest=[...ordered].filter(r=>typeof r.safetyScore==='number').sort((a,b)=>b.safetyScore-a.safetyScore)[0];
+      const strongest=[...ordered].filter(r=>typeof r.safetyScore==='number'&&Number.isFinite(r.safetyScore)&&r.dataStatus!=='UNAVAILABLE').sort((a,b)=>b.safetyScore-a.safetyScore)[0];
       for(const r of ordered) {
         if(r===strongest){r.name=r===fastest?'Higher evidence score · fastest (partial)':'Higher evidence score (partial)';r.type='safest';}
         else if(r===fastest){r.name='Fastest available route';r.type='fastest';}
@@ -280,7 +282,7 @@ export const getDirections = async (
         if(r.warnings.some((w:string)=>w.startsWith('Cached OSRM route'))) r.name += ' (cached route)';
         if(ordered.length<3)r.warnings=[...r.warnings,'Fewer than three distinct routes were returned by the routing provider.'];
       }
-      return ordered;
+      return strongest ? ordered : [...ordered].sort((a,b)=>a.estimatedTime-b.estimatedTime||a.distanceMeters-b.distanceMeters);
     }
     if (ordered.length > 0) {
       ordered[0].name = "Recommended Safest Route";

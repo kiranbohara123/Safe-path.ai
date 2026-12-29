@@ -1,0 +1,91 @@
+/* Ride surfaces use a quiet, consistent hierarchy around the existing map. */
+.ride-experience { background:#101214; color:#f6f7f8; --ride-border:#303437; }
+.ride-experience > header { background:#101214; backdrop-filter:none; }
+.ride-experience .font-mono { font-family:inherit; }
+.ride-experience .sp-sidebar { background:#17191b!important; border:1px solid var(--ride-border); box-shadow:0 16px 48px #0003; }
+.ride-experience .sp-sidebar { scrollbar-width:thin; scrollbar-color:#58625f transparent; }
+.ride-experience .sp-sidebar > .pointer-events-none { display:none; }
+.ride-experience .sp-modes { background:#202325; color:#c7cecc; font-size:11px; padding:12px 20px; border-color:var(--ride-border); }
+.ride-experience .sp-location-panel { background:transparent; padding:24px 20px 20px; }
+.ride-experience .sp-location-panel h2 { font-size:28px; letter-spacing:-1px; text-transform:none; line-height:1.2; }
+.ride-experience .sp-location-panel .glass-input { background:#25282a; border-color:#383d3f; min-height:52px; font-size:14px; box-shadow:none; }
+.ride-experience .sp-location-panel input { font-family:inherit; color:#fafafa; }
+.ride-experience .sp-location-panel .glass-input:focus-within { border-color:#6ee7b7; outline:2px solid #6ee7b733; }
+.ride-experience .sp-location-panel .glass-input > div { box-shadow:none; }
+.ride-experience .sp-location-panel .glass-button { min-height:46px; background:#f2f5f3; color:#14231c; border:0; font-size:13px; box-shadow:none; }
+.ride-experience .sp-presets { gap:8px; }
+.ride-experience .sp-presets button { background:#24282a; border-color:#3a4043; color:#d6dddf; padding:9px 10px; border-radius:9px; }
+.ride-experience .sp-fares { display:grid; grid-template-columns:1fr; gap:8px; }
+.ride-experience .sp-fares button { display:flex; align-items:center; gap:14px; text-align:left; padding:13px 14px; border:1px solid #3a4043; background:#202325; color:#f4f6f5; border-radius:14px; min-height:72px; }
+.ride-experience .sp-fares button[aria-pressed=true] { border:2px solid #91e7c3; padding:12px 13px; background:#20322b; }
+.ride-experience .sp-fares button:hover,.ride-experience .sp-route:hover { border-color:#7bcfaf; background:#283530; transform:translateY(-1px); }
+.ride-experience .sp-fares button,.ride-experience .sp-route { transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+.ride-experience .sp-vehicle-icon { width:44px; height:30px; stroke-width:1.4; color:#d5ded9; flex-shrink:0; }
+.ride-experience .sp-vehicle-name { font-size:15px; font-weight:650; flex:1; }
+.ride-experience .sp-vehicle-name small { display:block; font-size:11px; font-weight:400; color:#b4bfba; text-transform:none; margin-top:3px; }
+.ride-experience .sp-fares strong { font-size:17px; font-variant-numeric:tabular-nums; }
+.ride-experience .sp-route { background:#202325; border-color:#3a4043; border-radius:14px; padding:15px; }
+.ride-experience .sp-route:has(.sp-choice[aria-pressed=true]) { box-shadow:0 0 0 1px #82dcb755,0 12px 30px #0002; }
+.ride-experience .sp-choice { line-height:1.6; }
+.ride-experience .sp-choice span,.ride-experience .sp-evidence { color:#b8c3c0; }
+.ride-experience .sp-book { background:#a7f3d0; color:#12251b; min-height:48px; padding:14px 10px; border-radius:10px; box-shadow:none; }
+.ride-experience .sp-tools { background:#17191bf5; border:1px solid #3a4043; border-radius:16px; padding:7px; }
+.ride-experience .sp-tools button { background:#25282a; border-color:#3a4043; color:#dbe6e0; min-height:44px; box-shadow:none; transform:none; }
+.ride-experience .sp-tools button:last-child { background:#a52b3e; color:#fff; border-color:#c54a5d; }
+.ride-experience .safepath-map-status,.ride-experience .safepath-map-legend { background:#17191bf2; border-color:#3a4043; box-shadow:0 4px 20px #0002; }
+.ride-experience .safepath-map-metrics > div { background:#25282a; border-color:#3a4043; }
+.ride-experience .safepath-route-glow { filter:none; }
+.ride-experience .safepath-premium-map { border:0; border-radius:inherit; }
+.ride-experience .safepath-premium-map.map-dark .leaflet-tile-pane { filter:brightness(.63) saturate(.72) contrast(1.1)!important; }
+.ride-experience .safepath-premium-map.map-light .leaflet-tile-pane { filter:saturate(.82) contrast(1.04)!important; }
+.ride-experience .safepath-premium-map .leaflet-control-zoom { border:0; box-shadow:0 8px 24px #0004; }
+.ride-experience .safepath-premium-map .leaflet-control-zoom a { width:36px; height:36px; line-height:36px; background:#1e2224; color:#f1f5f2; border-color:#353b3d; }
+.ride-experience .safepath-premium-map .leaflet-control-attribution { background:#17191bcc; color:#dce7e1; font-size:10px; }
+.ride-experience .safepath-premium-map .leaflet-control-attribution a { color:#b8f1d7; }
+.ride-experience .custom-user-marker > div,.ride-experience .custom-destination-marker > div { box-shadow:0 2px 12px #0008,0 0 0 6px #12b98144!important; animation:none!important; }
+.ride-experience .custom-destination-marker > div { box-shadow:0 2px 12px #0008,0 0 0 6px #2387e144!important; }
+.ride-experience .custom-car-marker > div { box-shadow:0 3px 12px #0008,0 0 0 6px #8b5cf644!important; }
+.sp-mapbox-shell { position:relative; width:100%; height:100%; overflow:hidden; background:#20282c; }
+.sp-mapbox-shell > .sp-mapbox-canvas.mapboxgl-map { position:absolute; inset:0; width:100%; height:100%; }
+.sp-mapbox-status { position:absolute; top:16px; left:16px; display:grid; gap:3px; width:min(325px,calc(100% - 110px)); background:#171c20ef; color:#f8faf9; border:1px solid #ffffff32; border-radius:16px; padding:12px 15px; box-shadow:0 10px 30px #0005; }
+.sp-mapbox-status span { color:#a7f3d0; font-size:10px; font-weight:750; letter-spacing:.09em; }
+.sp-mapbox-status strong { font-size:15px; }
+.sp-mapbox-status small { color:#c5d1cc; font-size:11px; line-height:1.4; }
+.sp-mapbox-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:5px 0; }
+.sp-mapbox-metrics > div { display:grid; align-content:start; gap:4px; padding:8px; background:#ffffff12; border-radius:9px; }
+.sp-mapbox-metrics span { color:#b9c9c2; font-size:10px; letter-spacing:0; }
+.sp-mapbox-metrics strong { font-size:12px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.sp-mapbox-style { position:absolute; left:16px; bottom:22px; background:#171c20ed; color:#fff; border:1px solid #ffffff55; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:650; }
+.sp-mapbox-error { position:absolute; left:16px; bottom:75px; max-width:220px; padding:10px; color:#fff; background:#7f1d1d; border-radius:10px; font-size:12px; }
+.sp-mapbox-marker { width:22px; height:22px; background:#1dd1a1; border:4px solid white; border-radius:50%; box-shadow:0 2px 12px #000a,0 0 0 6px #1dd1a155; }
+.sp-mapbox-destination { border-radius:6px; background:#298bff; box-shadow:0 2px 12px #000a,0 0 0 6px #298bff55; }
+.sp-mapbox-driver { width:32px; height:32px; border-radius:10px; background:#fff; border:4px solid #1b2923; box-shadow:0 2px 12px #000a,0 0 0 6px #ffffff66; }
+.sp-mapbox-error button { color:#fff; text-decoration:underline; font-weight:700; }
+.ride-experience .sp-driver { padding-top:30px; }
+.ride-experience .sp-driver > .bg-slate-900 { background:#1d2022; border-color:#3a4043; border-radius:20px; }
+.ride-experience button:focus-visible,.ride-experience a:focus-visible { outline:2px solid #a7f3d0; outline-offset:3px; }
+@media(min-width:1024px) {
+  .ride-experience .sp-planner { padding:20px; gap:20px; height:calc(100dvh - 4rem); }
+  .ride-experience .sp-sidebar { width:390px; border-radius:22px; }
+  .ride-experience .sp-map-pane { border-radius:22px; overflow:hidden; }
+}
+@media(max-width:1023px) {
+  .ride-experience .sp-planner { height:calc(100dvh - 4rem); }
+  .ride-experience .sp-map-pane { flex:0 0 55%!important; }
+  .ride-experience .sp-sidebar { border-radius:24px 24px 0 0; margin-top:-18px; padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+  .ride-experience .sp-modes { padding-top:18px; }
+  .ride-experience .sp-location-panel { padding:18px 18px 16px; }
+  .ride-experience .sp-location-panel h2 { font-size:26px; }
+  .ride-experience .sp-tools button span { display:none; }
+  .ride-experience .sp-tools button { justify-content:center; padding:10px; }
+  .ride-experience nav.fixed { background:#17191b; backdrop-filter:none; }
+  .ride-experience nav.fixed .blur-xl { display:none; }
+}
+@media(hover:none) { .ride-experience .sp-fares button:hover,.ride-experience .sp-route:hover { transform:none; } }
+@media(prefers-reduced-motion:reduce) {
+  .ride-experience *, .ride-experience *::before, .ride-experience *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}
+
+.sp-mapbox-style-controls { position:absolute; left:16px; bottom:22px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; max-width:calc(100% - 90px); }
+.sp-mapbox-style-controls .sp-mapbox-style { position:static; }
+.sp-mapbox-trial-note { color:#f8faf9; background:#171c20ed; border:1px solid #ffffff55; padding:9px 12px; border-radius:10px; font-size:12px; }

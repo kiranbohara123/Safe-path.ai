@@ -26,8 +26,12 @@ const envSchema = z.object({
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   AI_MICROSERVICE_URL: z.string().url().default(production ? '' : 'http://localhost:8000/api/v1'),
   AI_SERVICE_TIMEOUT: z.string().regex(/^\d+$/).transform(Number).default('3000'),
-  ROUTING_PROVIDER: z.enum(['osrm']).default('osrm'),
+  ROUTING_PROVIDER: z.enum(['osrm', 'graphhopper']).default('osrm'),
   OSRM_BASE_URL: z.string().url().optional(),
+  GRAPHHOPPER_BASE_URL: z.string().url().default('https://graphhopper.com/api/1'),
+  GRAPHHOPPER_API_KEY: z.string().optional(),
+  MAPBOX_PUBLIC_TOKEN: z.string().optional(),
+  MAPBOX_SATELLITE_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   ROUTING_PROVIDER_TIMEOUT_MS: z.string().regex(/^\d+$/).transform(Number).default('10000'),
   ROUTING_PROVIDER_RETRY_LIMIT: z.string().regex(/^\d+$/).transform(Number).default('2'),
   PROVIDER_FAILURE_THRESHOLD: z.string().regex(/^\d+$/).transform(Number).default('5'),
@@ -58,7 +62,9 @@ const envSchema = z.object({
     if (secrets.some(value => value.length < 32) || new Set(secrets).size !== secrets.length) {
       ctx.addIssue({code: 'custom', message: 'Three independent secrets of at least 32 characters are required.'});
     }
-    if (!data.FRONTEND_URL.startsWith('https://') || !data.OSRM_BASE_URL?.startsWith('https://')) {
+    if (!data.FRONTEND_URL.startsWith('https://') ||
+      (data.ROUTING_PROVIDER === 'osrm' && !data.OSRM_BASE_URL?.startsWith('https://')) ||
+      (data.ROUTING_PROVIDER === 'graphhopper' && (!data.GRAPHHOPPER_BASE_URL.startsWith('https://') || !data.GRAPHHOPPER_API_KEY))) {
       ctx.addIssue({code: 'custom', message: 'Public origin and routing provider must use HTTPS.'});
     }
     if (!/^rediss?:\/\//.test(data.REDIS_URL)) {

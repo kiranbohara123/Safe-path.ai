@@ -1,5 +1,6 @@
 import { env } from '../../config/env';
 import { OsrmRoutingProvider } from './osrm.provider';
+import { GraphHopperRoutingProvider } from './graphhopper.provider';
 import { IRoutingProvider } from './routing.provider';
 
 export class ProviderRegistry {
@@ -25,6 +26,8 @@ export class ProviderRegistry {
       } else {
         this.currentProvider = new OsrmRoutingProvider();
       }
+    } else if (providerName === 'graphhopper' && env.GRAPHHOPPER_API_KEY) {
+      this.currentProvider = new GraphHopperRoutingProvider();
     } else {
       this.currentProvider = 'EXTERNAL_CONFIG_REQUIRED';
     }

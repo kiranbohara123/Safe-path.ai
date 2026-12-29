@@ -120,6 +120,7 @@ export interface RouteOption {
   type: 'safest' | 'balanced' | 'fastest' | 'alternative';
   distance: string;
   duration: string;
+  routingProvider?: string;
   estimatedTime?: number;
   distanceMeters?: number;
   safetyScore: number | null; // 0 - 100, or null if UNAVAILABLE

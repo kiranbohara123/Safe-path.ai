@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   MapPin,
+  Car,
   Navigation,
   AlertTriangle,
   Compass,
@@ -19,6 +20,8 @@ import { RouteCard } from '../components/map/RouteCard';
 import { ActiveRideCard } from '../components/map/ActiveRideCard';
 import { RideJourneyDetails, type RideJourney } from '../components/map/RideJourneyDetails';
 import { AiExplanationDrawer } from '../components/map/AiExplanationDrawer';
+
+const MapboxRideMap = React.lazy(async () => ({default: (await import('../components/map/MapboxRideMap')).MapboxRideMap}));
 
 import type { RouteOption, IPredictiveContextItem, IJourneyContextV2 } from '../types';
 import { useSafety, globalSocket } from '../context/SafetyContext';
@@ -141,6 +144,16 @@ export const MapPage: React.FC = () => {
   const [rating, setRating] = useState(0);
   const [night, setNight] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [useBasicMap, setUseBasicMap] = useState(false);
+  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
+  const [mapboxSatelliteEnabled, setMapboxSatelliteEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/map-config').then(response => response.ok ? response.json() : null)
+      .then(config => {if (active && typeof config?.mapboxPublicToken === 'string' && config.mapboxPublicToken.startsWith('pk.')) {setMapboxToken(config.mapboxPublicToken); setMapboxSatelliteEnabled(config.mapboxSatelliteEnabled === true);}})
+      .catch(() => {});
+    return () => {active = false;};
+  }, []);
   const [online, setOnline] = useState(globalSocket.connected);
   const presets: Record<string,[number,number]> = {
     'Cubbon Park, Bengaluru':[12.9763,77.5929], 'MG Road Metro, Bengaluru':[12.9756,77.6068],
@@ -325,6 +338,7 @@ export const MapPage: React.FC = () => {
         distance: backendRoute.distance,
         distanceMeters:backendRoute.distanceMeters,
         duration: backendRoute.estimatedTime ? (typeof backendRoute.estimatedTime === 'number' ? `${backendRoute.estimatedTime} mins` : backendRoute.estimatedTime) : 'Unknown',
+        routingProvider: backendRoute.routingProvider,
         safetyScore: backendRoute.safetyScore,
         riskLevel: backendRoute.riskLevel,
         confidenceScore: backendRoute.confidenceScore,
@@ -556,11 +570,10 @@ export const MapPage: React.FC = () => {
             {activeRideId && <button onClick={handleCancelRide} className="px-4 py-2 rounded-xl border border-red-400/40 text-red-300">Cancel request</button>}
           </div>
         ) : (
-          <div className="p-4 sm:p-5 border-b border-white/10 space-y-3 bg-black/20 backdrop-blur-md relative z-10">
+          <div className="sp-location-panel p-4 sm:p-5 border-b border-white/10 space-y-3 bg-black/20 backdrop-blur-md relative z-10">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-extrabold uppercase tracking-widest text-white flex items-center gap-2 font-outfit">
-                <Compass className="w-4 h-4 text-cyan-400 animate-pulse-glow" />
-                <span>AI Route Planner</span>
+                <span>Where to?</span>
               </h2>
               <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
                 {routeConfirmed ? (selectedRoute?.warnings?.some(w=>w.startsWith("Cached OSRM route")) ? "Cached server route" : "Server route") : "Sample routes"}
@@ -580,7 +593,7 @@ export const MapPage: React.FC = () => {
                   type="text" disabled={isLoadingRoutes}
                   value={originInput}
                   onChange={(e) => { setOriginInput(e.target.value); setRouteConfirmed(false); }}
-                  placeholder="Start Location"
+                  placeholder="Start Location" aria-label="Pickup location"
                   className="w-full bg-transparent font-mono text-slate-200 focus:outline-none placeholder-slate-500"
                 />
               </div>
@@ -591,7 +604,7 @@ export const MapPage: React.FC = () => {
                   type="text" disabled={isLoadingRoutes}
                   value={destinationInput}
                   onChange={(e) => { setDestinationInput(e.target.value); setRouteConfirmed(false); }}
-                  placeholder="Destination"
+                  placeholder="Destination" aria-label="Destination"
                   className="w-full bg-transparent font-mono text-slate-200 focus:outline-none placeholder-slate-500"
                 />
               </div>
@@ -674,7 +687,7 @@ export const MapPage: React.FC = () => {
         {!isNavigating && !activeRideId && !isWaitingForRide && (
           <div className="p-4 space-y-4 flex-1 relative z-10">
           {routeConfirmed && selectedRoute?.distanceMeters && <div>
-            <div className="sp-fares">{['standard','comfort','xl'].map((v,i)=><button key={v} aria-pressed={vehicleClass===v} onClick={()=>setVehicleClass(v)}>{v}<strong>₹{Math.round((40+16*(selectedRoute.distanceMeters || 0)/1000)*[1,1.3,1.6][i])}</strong></button>)}</div>
+            <div className="sp-fares" role="group" aria-label="Choose your ride">{['standard','comfort','xl'].map((v,i)=><button key={v} aria-pressed={vehicleClass===v} onClick={()=>setVehicleClass(v)}><Car aria-hidden="true" className="sp-vehicle-icon"/><span className="sp-vehicle-name">{v}<small>{['Everyday rides','Extra comfort','More room'][i]}</small></span><strong>₹{Math.round((40+16*(selectedRoute.distanceMeters || 0)/1000)*[1,1.3,1.6][i])}</strong></button>)}</div>
             <p className="text-xs mt-2 text-slate-400">Indicative fares only · No payment collected</p>
           </div>}
             <div className="flex items-center justify-between px-1">
@@ -752,7 +765,18 @@ export const MapPage: React.FC = () => {
       <div className="sp-map-pane flex-1 h-full relative">
         <div className="absolute inset-0 z-0 bg-[#06070b]"></div>
         <div className="relative z-10 h-full opacity-100">
-          <LeafletMap
+          {mapboxToken && !useBasicMap ? <React.Suspense fallback={<div className="h-full grid place-items-center text-slate-200">Loading ride map…</div>}><MapboxRideMap
+            token={mapboxToken}
+            satelliteEnabled={mapboxSatelliteEnabled}
+            routes={routes}
+            selectedRouteId={selectedRoute?.id}
+            onSelectRoute={activeRideId || isWaitingForRide || isNavigating ? undefined : setSelectedRoute}
+            userLocation={mapCenter}
+            driverLocation={driverLocation}
+            driverSimulated={isRideSimulation}
+            sampleData={!routeConfirmed}
+            onFallback={() => {setUseBasicMap(true); showToast('Basic map enabled', 'Routes and trip details are preserved.', 'info');}}
+          /></React.Suspense> : <LeafletMap
             routes={routes}
             showRouteLegend={true}
             sampleData={!routeConfirmed}
@@ -771,7 +795,7 @@ export const MapPage: React.FC = () => {
 
             simulationData={simulationData}
             isScenarioActive={!!simulationData}
-          />
+          />}
           <PredictiveSafetyContext journeyContext={authoritativeContext || activeContextData} />
           <NightTransitionBanner journeyContext={authoritativeContext || activeContextData} />
         </div>

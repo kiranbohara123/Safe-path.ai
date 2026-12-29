@@ -6,6 +6,9 @@ export interface ISafetyCell extends Document {
   score: number | null; // Null when insufficient data
   confidence: number; // 0.0 to 1.0
   sampleSize: number;
+  distinctContributors: number;
+  containsSensitiveTypes: boolean;
+  temporallySparse: boolean;
   lastUpdated: Date;
   context: {
     incidentDensity: number;
@@ -25,6 +28,9 @@ const safetyCellSchema = new Schema<ISafetyCell>({
   score: { type: Number, min: 0, max: 100, default: null },
   confidence: { type: Number, required: true, min: 0, max: 1 },
   sampleSize: { type: Number, required: true, default: 0 },
+  distinctContributors: { type: Number, required: true, default: 0 },
+  containsSensitiveTypes: { type: Boolean, required: true, default: false },
+  temporallySparse: { type: Boolean, required: true, default: true },
   lastUpdated: { type: Date, default: Date.now, index: true },
   context: {
     incidentDensity: { type: Number, default: 0 },

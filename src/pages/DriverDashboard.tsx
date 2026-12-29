@@ -194,7 +194,7 @@ export default function DriverDashboard() {
   }
 
   return (
-    <div className="p-4 space-y-6 max-w-4xl mx-auto mb-20 animate-fade-in">
+    <div className="sp-driver p-4 space-y-6 max-w-4xl mx-auto mb-20 animate-fade-in">
       <PageHeader title="Driver Dashboard" icon={Car} />
       {user.isExamRideAccount && <p className="rounded-xl p-3 bg-amber-500/10 text-amber-200 text-sm">Paired demonstration account — only the assigned passenger, no real dispatch or GPS.</p>}
       <div className="flex items-center justify-between text-sm text-slate-300"><span>{user.name} · {isOnline ? connected ? 'Connected' : 'Reconnecting…' : 'Offline'}</span><a className="text-emerald-300" href="/ride-demo">Presentation ↗</a></div>

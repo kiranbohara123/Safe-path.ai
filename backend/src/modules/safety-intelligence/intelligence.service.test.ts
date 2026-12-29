@@ -31,12 +31,40 @@ jest.mock('./safety-cell.model', () => {
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe('SafetyIntelligenceService Phase 2 Verification', () => {
+  it('does not publish legacy cells without verified contributor metadata', () => {
+    const legacyCell = {geohash: '9q8yy', score: 85, confidence: 0.8, sampleSize: 20, lastUpdated: new Date()};
+    expect((SafetyIntelligenceService as any).toPublishedCell(legacyCell)).toBeNull();
+  });
+
+  it('does not count repeated reports from one contributor as separate people', () => {
+    const cell = {geohash: '9q8yy', score: 85, confidence: 0.8, sampleSize: 20,
+      distinctContributors: 1, containsSensitiveTypes: false, temporallySparse: false, lastUpdated: new Date()};
+    expect((SafetyIntelligenceService as any).toPublishedCell(cell)).toBeNull();
+  });
+
+  it('does not reveal a suppressed cell through a route aggregate', async () => {
+    (SafetyCell.findOne as jest.Mock).mockResolvedValue({
+      geohash: '9q8yy', score: 15, confidence: 0.9, sampleSize: 20,
+      distinctContributors: 1, containsSensitiveTypes: false, temporallySparse: false,
+      lastUpdated: new Date(), context: {incidentDensity: 20, environmentalFlags: []},
+    });
+    const route = [[-122.4194, 37.7749]] as [number, number][];
+    const result = await SafetyIntelligenceService.evaluateRoute(route);
+    expect(result.dataStatus).toBe('INSUFFICIENT_DATA');
+    expect(result.routeQualityScore).toBe(0);
+    expect(result.overallConfidence).toBe(0);
+    expect(result.cells).toEqual([]);
+  });
+
   it('strips internal fields when serializing to PublishedSafetyCellResult', () => {
     const mockDoc = {
       geohash: '9q8yy',
       score: 85,
       confidence: 90,
       sampleSize: 15,
+      distinctContributors: 15,
+      containsSensitiveTypes: false,
+      temporallySparse: false,
       lastUpdated: new Date(),
       _id: 'internal_id_123',
       __v: 1,
@@ -71,10 +99,12 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
   it('should compute valid scores with SUFFICIENT data status when enough incidents exist', async () => {
     (SafetyCell.findOne as jest.Mock).mockResolvedValue(null);
 
-    const mockIncidents = Array(5).fill({
+    const mockIncidents = Array.from({length: 5}, (_, index) => ({
+      reporter: `reporter-${index}`, moderationState: 'approved', type: 'poor_lighting',
+      status: 'active', location: {type: 'Point', coordinates: [-122.4194, 37.7749]},
       createdAt: new Date(),
       confidenceScore: 0.8,
-    });
+    }));
 
     (Incident.find as jest.Mock).mockResolvedValue(mockIncidents);
 
@@ -112,7 +142,7 @@ describe('SafetyIntelligenceService Phase 3A — Profile-Aware Scoring', () => {
 
   const mockSufficientIncidents = () => {
     (Incident.find as jest.Mock).mockResolvedValue(
-      Array(5).fill({ createdAt: new Date(), confidenceScore: 0.9 })
+      Array.from({length: 5}, (_, index) => ({ reporter: `reporter-${index}`, moderationState: 'approved', type: 'poor_lighting', status: 'active', location: {type: 'Point', coordinates: [-122.4194, 37.7749]}, createdAt: new Date(), confidenceScore: 0.9 }))
     );
   };
 
@@ -446,7 +476,7 @@ describe('Phase 5B — Published Heatmap API', () => {
       }
     );
     (Incident.find as jest.Mock).mockResolvedValue(
-      Array(5).fill({ createdAt: new Date(), confidenceScore: 0.8 })
+      Array.from({length: 5}, (_, index) => ({ reporter: `reporter-${index}`, moderationState: 'approved', type: 'poor_lighting', status: 'active', location: {type: 'Point', coordinates: [-122.4194, 37.7749]}, createdAt: new Date(), confidenceScore: 0.8 }))
     );
 
     const result = await SafetyIntelligenceService.getPublishedIntelligence(

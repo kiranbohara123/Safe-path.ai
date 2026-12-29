@@ -1,0 +1,81 @@
+# SafePath Phase 5 implementation plan
+
+## Decisions
+
+- **One integrated ride experience:** GraphHopper calculates the route and alternatives. Mapbox displays those exact routes with the pickup, destination, driver position, trip progress, and SafePath safety evidence in one coherent interface. A provider result must never be redrawn as an invented route or given a safety claim without supporting data.
+- **Routing: GraphHopper.** Add it behind the existing backend routing-provider interface. The existing OSRM service supports walking only, so use it as an outage fallback for walking requests; vehicle and cycling requests must report the GraphHopper failure until a same-mode backup exists. Compare geometry, travel time, alternative-route quality, and failures on the same city journeys. Do not replace the existing safety scoring formula merely by changing providers.
+- **Map presentation: Mapbox Standard Satellite.** Target real aerial imagery with restrained 3D buildings and lighting, crisp road labels, and a high-contrast route overlay. Use a clear navigation view during an active trip so imagery does not obscure turns or safety information. Keep pickup/destination controls, vehicle choices, route alternatives, live ride status, and accessible safety information in a quiet map-first layout. The current Leaflet map stays active until a Mapbox token, usage budget, and complete visual migration are ready. A routing-engine change does not require a map-provider change.
+- **Safety truthfulness.** Show evidence coverage and confidence with route scores. Label sample, cached, and simulated data. A verified safe haven is not assumed to be staffed or available for emergency response.
+- **Engaging journey design.** Let route and vehicle selection visibly respond to touch, keep the selected option prominent, animate driver movement smoothly, and transition from planning to pickup to journey to completion. Use motion to explain progress, with reduced-motion support. Preserve quick access to SOS and honest status labels.
+
+## Delivery gates
+
+| Gate | Work | Acceptance evidence | State |
+| --- | --- | --- | --- |
+| 5D | Temporal decay and independent confidence | Existing 5D tests and contract review | Engine implemented; 115 focused 5D/baseline intelligence tests pass; final acceptance review pending |
+| 5E | Aggregate validated evidence into cells | Contributor-aware privacy, trust and decay weighting, no unverified safety claims | 5D-backed contributor aggregation is wired into cell publication metadata; 36 intelligence tests pass; authoritative score integration and invalidation pending |
+| 5F | Connect cell intelligence to route scoring | Deterministic route comparison with uncertainty and no formula drift | Route aggregates now suppress scores when any constituent cell is not publishable; full 5E-to-route scoring integration pending |
+| 5G–5H | Add bounded viewport API/cache and frontend intelligence state | Freshness, privacy boundaries, loading/error state | Existing baseline viewport service; completion pending |
+| 5I–5J | Integrated Mapbox ride map and cell information UI | GraphHopper route geometry appears on Mapbox with pickup, destination, driver movement, trip state, accessible legend, uncertainty, and freshness on mobile and desktop | Runtime-configured Mapbox route renderer builds with satellite/navigation styles and Leaflet fallback; provider token, browser verification, safety overlays and cell UI pending |
+| 5K | Realtime intelligence | Authorized updates reach active journeys without cross-account leakage | Pending |
+| 5L–5N | Security, privacy, regression, forensic review, final acceptance | All gates pass against isolated and production-like environments | Pending |
+| Routing integration | GraphHopper provider, configuration, timeout/fallback, normalized route contract | Side-by-side Bengaluru and Manhattan routes, outage tests, production credentials and usage review | Provider adapter implemented locally; integration and rollout pending |
+
+## Critical path and release slices
+
+**Slice A — trustworthy intelligence (5D–5H).** Finish the data pipeline before using safety evidence to steer anyone's journey.
+
+1. Reverify 5D's decay/confidence contracts against admitted 5C evidence and Phase 4 day/night state. Preserve the locked trust and scoring formulas. Record the clock and input version used for each calculation.
+2. Build 5E aggregation from admitted, deduplicated observations. Persist per-cell score, confidence, freshness, coverage, true distinct-contributor count, and sensitive/temporal-sparsity flags. Recompute deterministically on updates and expiry. The current publication baseline incorrectly uses report count as a proxy for contributors; replace that before publishing new cells.
+3. In 5F, give the existing route evaluator a versioned, server-owned cell snapshot. Keep score, confidence, and coverage separate. When coverage is inadequate, return **unassessed** rather than an implied safe route. Compare route choices against the current evaluator on fixed fixtures before enabling new ranking.
+4. In 5G–5H, expose bounded viewport cells through the existing privacy filter, cache only the published representation, invalidate on accepted updates, and distinguish loading, stale, unavailable, and privacy-restricted states in the client. Never send raw incident locations or contributor identities in map payloads.
+
+**Slice B — one integrated journey (GraphHopper, 5I–5J).** Make routing and the map agree at every ride state.
+
+5. Finish the GraphHopper adapter and provider selection: validate request/response, compare Bengaluru and Manhattan corridors with OSRM, record distance/time/geometry and latency, and test timeouts, no-route, quota, and malformed replies. Existing OSRM fallback is walking-only; a vehicle request must fail honestly until a same-mode backup is available. Keep keys on the server.
+6. Introduce GraphHopper safety-area penalties **only after** 5E–5F publish reliable, fresh areas. Bound the penalty and detour; compare each proposed route with the unmodified route and reject excessive deviation. GraphHopper custom models require flexible mode, which the hosted free plan does not provide; confirm account capability and cost before enabling this gate. Route scoring remains server-owned and explainable.
+7. Replace Leaflet on the ride map with Mapbox GL JS v3 behind a single map component. Use Standard Satellite for journey discovery and a legible navigation style during active rides. Draw the exact provider geometry, selected and alternate routes, pickup/destination, driver heading, and trip state. Add a low-motion option and a usable 2D fallback for weak devices or WebGL failure. Never imply satellite imagery or 3D buildings are available everywhere.
+8. Build the 5J cell detail panel from published cells only: score where allowed, confidence, evidence coverage, freshness, and a plain-language explanation. Opening a cell must not reveal raw incident timing or a contributor's identity.
+
+**Slice C — live operation and acceptance (5K–5N).** Make state changes safe and measurable.
+
+9. Send versioned, authorized cell-invalidation events to affected viewport subscribers. Fetch the new published cell state instead of pushing raw evidence. Preserve ride/account isolation and recover after disconnect or missed events.
+10. Review roles, access, retention, map-token restrictions, provider-key storage, rate limits, geolocation consent, and logging. Redact secrets and sensitive positions from diagnostics. Verify a user's deletion or revocation takes effect in cached and live views.
+11. Run contract, property, integration, browser, accessibility, and outage checks. Compare both target cities on desktop and narrow mobile screens. Record baseline versus new route choices, evidence provenance, failure behavior, map usability, and cost/load estimates. A reviewer signs off against the acceptance matrix before declaring 5N complete.
+
+## Acceptance matrix
+
+| Area | Must be demonstrated |
+| --- | --- |
+| Safety truthfulness | No unassessed route is labeled safest; low coverage, stale data, and privacy suppression are visible and stable across refresh. |
+| Privacy | Repeated reports from one contributor cannot satisfy the distinct-contributor threshold; sensitive sparse cells remain suppressed across API, cache, and realtime. |
+| Routing | GraphHopper geometry, timing, and alternatives are valid; bounded safety penalties do not create excessive detours; outages never silently switch travel mode. |
+| Ride experience | Selected route, vehicle, pickup code, driver movement, and trip status stay synchronized across passenger and driver screens; controls work on mobile, keyboard, and reduced-motion settings. |
+| Operations | Provider quotas, Mapbox map loads, latency, errors, and fallback rates are observable without logging private location histories. |
+
+## External prerequisites and rollout
+
+- A server-side GraphHopper key and an account tier that supports custom-model flexible mode are needed for the safety-penalty gate. The adapter and contract tests can run without a paid account; live routing and custom-model acceptance cannot.
+- A restricted Mapbox public token, approved usage budget, and tested map-load estimate are needed for the Mapbox gate. Mapbox GL JS v3 is billed by map loads; style changes within one initialized map do not trigger another load. Avoid remounting the map during trip-state changes.
+- On 29 Dec the owner created both accounts. Free GraphHopper and no-card Mapbox demo access are confirmed. Local provider credentials were used in memory only; no keys are stored in source or added to Render. Production integration remains gated on provider capability, restricted token, budget and explicit rollout approval. Do not put key values in chat or source control.
+- Enable new routing and map providers behind configuration in a test environment, compare fixed city journeys, then increase exposure after monitoring the acceptance signals. Keep the working map and provider available for rollback. Do not change production configuration or buy a paid plan just to satisfy a checklist.
+
+Phase 5 is complete only when every 5E–5N gate and the routing/map acceptance matrix passes. The earlier 5D-only prompt limited that task's scope; it did not complete the rest of Phase 5.
+
+References: [GraphHopper routing](https://docs.graphhopper.com/openapi/routing), [GraphHopper custom models](https://docs.graphhopper.com/guides/custom-model), [Mapbox Standard styles](https://docs.mapbox.com/map-styles/guides/standard-styles/), [Mapbox GL JS map-load billing](https://docs.mapbox.com/mapbox-gl-js/guides/pricing/).
+
+
+## 29 December local provider verification and remaining gates
+
+- Hosted GraphHopper free account returned genuine geometry and instructions for all six fixed walking/driving/cycling combinations in Bengaluru and Manhattan. Initial rapid requests hit HTTP 429; later isolated retries succeeded. Real alternatives vary: Bengaluru walking 1, car 2, bicycle 1; Manhattan walking/car/bicycle 3 each. Never invent extra routes. The adapter now handles quota exhaustion with a same-mode walking fallback; driving and cycling still fail explicitly. Provider name is preserved in route responses, and fallback/cached routes cannot be silently mixed with a different provider's alternatives.
+- Mapbox demo token returned HTTP 200 for Standard, Standard Satellite, Streets and Satellite Streets style APIs. The integrated browser map failed to render tiles in the initial test. An independent headless Edge check confirmed 8 satellite-tile HTTP 429 responses while styles, base tiles and terrain returned HTTP 200. The new fallback automatically restored Leaflet; no paid usage was enabled. A bounded startup/style-change watchdog, WebGL support check, authorization/rate-limit fallback and reduced-motion-compatible fit now preserve the working basic map instead of leaving a blank panel. The rebuilt frontend has been verified to show a genuine Bengaluru route after falling back, with unavailable safety data rather than an invented score in the isolated harness. Actual satellite rendering remains a separate acceptance gate.
+- Focused backend checks: 40 tests pass across GraphHopper, cell evidence aggregation and intelligence service; two additional route-safety-label/provenance tests pass. No unassessed route is labeled safest. Final frontend and backend builds both passed after the latest edits. Temporary provider test processes were stopped and no keys were committed.
+- No live rollout, no real ride/emergency dispatch, no paid account, and no change to Render. The GraphHopper free tier does not support safety-area flexible mode. Mapbox demo token cannot be URL-restricted or rotated until standard access is enabled. Treat these as external gates, keep the live OSRM/Leaflet configuration unchanged, and do not mark Phase 5 complete.
+
+
+### Free-tier map recovery update (29 December, later checkpoint)
+
+- Identified an independent layout defect: the lazily loaded Mapbox CSS overrode the map host positioning, yielding a 0 px high host. Corrected CSS specificity and added a ResizeObserver. Verified the actual map host and canvas are 824 x 616 CSS pixels in the desktop test browser.
+- Added MAPBOX_SATELLITE_ENABLED, default false. Demo accounts now open the Mapbox Standard vector navigation map with reduced initial raster concurrency, no unnecessary initial camera fit to sample routes, and an explicit basic-map switch. Satellite mode is never activated for a trial by default. No attempt to circumvent provider quota.
+- Verified the real Mapbox streets and actual GraphHopper route overlays in Bengaluru (one genuine walking route) and Manhattan (three genuine walking alternatives) using the isolated route-only harness. The basic map switch retains the Manhattan route, distance, duration and unavailable safety state. Test-only route responses do not assert calibrated safety. No new provider key or billing method was created.
+- Mapbox official demo-access documentation indicates raster tiles are unavailable on trial and standard access is required for production token controls. Keep the public site on its current supported config until the owner chooses production access or a separately licensed map source. The vector-map local fix does not certify satellite mode or full Phase 5 acceptance.

@@ -22,6 +22,8 @@ import {
   CELL_STALENESS_THRESHOLD_HOURS,
 } from './privacy-policy';
 import { getTemporalState } from '../safety/solar.utils';
+import { SENSITIVE_INCIDENT_TYPES } from './privacy-policy';
+import { aggregateCellEvidence } from './cell-evidence-aggregator';
 import { logger } from '../../core/logger';
 
 /**
@@ -154,10 +156,10 @@ export class SafetyIntelligenceService {
   private static toPublishedCell(cell: ISafetyCell): PublishedSafetyCellResult | null {
     // Evaluate privacy publication threshold
     const privacyResult = evaluatePublicationPrivacy({
-      distinctContributors: cell.sampleSize, // Approximate — full contributor tracking in later stage
+      distinctContributors: Number.isFinite(cell.distinctContributors) ? cell.distinctContributors : 0,
       sampleSize: cell.sampleSize,
-      containsSensitiveTypes: false, // Full tracking in later stage
-      temporallySparse: false, // Full tracking in later stage
+      containsSensitiveTypes: cell.containsSensitiveTypes !== false,
+      temporallySparse: cell.temporallySparse !== false,
     });
 
     if (!privacyResult.mayPublish) {
@@ -354,11 +356,13 @@ export class SafetyIntelligenceService {
         publishedCells.push(published);
       }
     }
+    // A route aggregate must not reveal suppressed cell intelligence indirectly.
+    const allCellsPublishable = publishedCells.length === cells.length;
 
     return {
-      overallConfidence: avgConfidence,
-      routeQualityScore: avgScore !== null ? avgScore : 0, // Fallback for types, but explainable
-      dataStatus: scoredCellsCount > 0 ? 'SUFFICIENT' : 'INSUFFICIENT_DATA',
+      overallConfidence: allCellsPublishable ? avgConfidence : 0,
+      routeQualityScore: allCellsPublishable && avgScore !== null ? avgScore : 0,
+      dataStatus: allCellsPublishable && scoredCellsCount > 0 ? 'SUFFICIENT' : 'INSUFFICIENT_DATA',
       explainableFactors: {
         incidentDensity: incidentDensitySum,
         staleData: staleDataCount > uniqueHashes.size * 0.5,
@@ -401,10 +405,15 @@ export class SafetyIntelligenceService {
       }
     });
 
+    // Fail closed for publication if legacy/pending evidence affects this cell.
+    // The scoring baseline is preserved until Phase 5E replaces it.
+    const allApproved = incidents.every(incident => incident.moderationState === 'approved');
+
     // Time decay & confidence logic
     let scorePenalty = 0;
     let totalWeight = 0;
     const now = Date.now();
+    const evidenceSummary = aggregateCellEvidence(incidents, latitude, longitude, now);
 
     for (const incident of incidents) {
       // Exponential time decay: 1.0 for today, decaying to ~0.1 at 30 days
@@ -507,6 +516,9 @@ export class SafetyIntelligenceService {
     cell.score = finalScore;
     cell.confidence = cellConfidence;
     cell.sampleSize = incidents.length;
+    cell.distinctContributors = allApproved ? evidenceSummary.distinctContributors : 0;
+    cell.containsSensitiveTypes = incidents.some(incident => SENSITIVE_INCIDENT_TYPES.has(incident.type));
+    cell.temporallySparse = evidenceSummary.temporallySparse;
     cell.lastUpdated = new Date();
     cell.context = {
       incidentDensity: incidents.length,

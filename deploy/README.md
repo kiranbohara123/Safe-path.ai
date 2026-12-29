@@ -14,10 +14,15 @@ Use the service's Environment page. Keep all credentials out of Git, frontend va
 | REDIS_URL | Internal connection URL from safepath-ai-exam-cache in the same Singapore workspace. |
 | JWT_SECRET, JWT_REFRESH_SECRET, OBSERVATION_FINGERPRINT_SECRET | Three distinct random secrets, each at least 32 characters. Keep them stable across deploys. |
 | FRONTEND_URL | Omit to use RENDER_EXTERNAL_URL. For a custom domain supply its exact HTTPS origin. |
+| ROUTING_PROVIDER | Keep `osrm` until GraphHopper route comparisons and a live account are verified. Set `graphhopper` to activate the server-side adapter. |
+| GRAPHHOPPER_API_KEY | Server-side GraphHopper credential. Do not expose it through the map-config endpoint or frontend build. Custom models need an account with flexible-mode support. |
+| GRAPHHOPPER_BASE_URL | Optional HTTPS API origin; defaults to the official GraphHopper API. |
+| MAPBOX_SATELLITE_ENABLED | Defaults to false; enable only on a verified satellite-capable account and approved usage budget. |
+| MAPBOX_PUBLIC_TOKEN | Restricted Mapbox public token. The server returns it at `/api/v1/map-config` so the Docker frontend can switch maps without a rebuild-time secret. Restrict its allowed origins in Mapbox. |
 
 Allow the service's listed outbound IP ranges in Atlas. Keep the database access list restricted. The production connection explicitly selects `safepath_exam`. No account migration, seed or local database export runs at startup. A fresh database needs new test accounts and a separately verified driver for live booking.
 
-The image sets production mode, the production environmental provider, database-backed safe places and an HTTPS OSRM endpoint. Override OSRM_BASE_URL with another HTTPS provider if needed. Third-party SMTP, Cloudinary and notification credentials are separate from database setup. Do not depend on emergency delivery or persistent uploaded files for the exam. Local files on the free service are temporary.
+The image sets production mode, the production environmental provider, database-backed safe places and an HTTPS OSRM endpoint. The GraphHopper and Mapbox settings above are optional until both accounts and a usage budget are ready. Third-party SMTP, Cloudinary and notification credentials are separate from database setup. Do not depend on emergency delivery or persistent uploaded files for the exam. Local files on the free service are temporary.
 
 ## Verification
 

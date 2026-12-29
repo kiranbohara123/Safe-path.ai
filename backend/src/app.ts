@@ -51,10 +51,11 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin' },
   contentSecurityPolicy: hosted ? {
     directives: {
-      connectSrc: ["'self'", env.FRONTEND_URL.replace('https:', 'wss:'), 'https://nominatim.openstreetmap.org'],
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://images.unsplash.com', 'https://res.cloudinary.com'],
+      connectSrc: ["'self'", env.FRONTEND_URL.replace('https:', 'wss:'), 'https://nominatim.openstreetmap.org', 'https://api.mapbox.com', 'https://events.mapbox.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://images.unsplash.com', 'https://res.cloudinary.com', 'https://api.mapbox.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://api.mapbox.com'],
+      workerSrc: ["'self'", 'blob:'],
       mediaSrc: ["'self'", 'blob:'],
       frameAncestors: ["'none'"],
     }
@@ -75,6 +76,16 @@ app.use(express.urlencoded({ extended: true }));
 
 // Apply rate limiting to all requests
 app.use('/api', globalRateLimiter);
+
+// Mapbox public tokens are scoped in the provider console; private routing keys stay server-side.
+app.get('/api/v1/map-config', (_req: Request, res: Response) => {
+  const token = env.MAPBOX_PUBLIC_TOKEN;
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    mapboxPublicToken: token?.startsWith('pk.') ? token : null,
+    mapboxSatelliteEnabled: !!token?.startsWith('pk.') && env.MAPBOX_SATELLITE_ENABLED,
+  });
+});
 
 // Request Logging
 app.use(
