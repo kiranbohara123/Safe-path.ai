@@ -114,7 +114,10 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
   const providerLabel = activeRoute?.routingProvider?.startsWith('graphhopper') ? 'GraphHopper' :
     activeRoute?.routingProvider?.startsWith('osrm') ? 'OSRM' : 'Server';
 
-  React.useEffect(() => {setShowCells(!sampleData && areaEvidenceRequested);}, [sampleData, areaEvidenceRequested]);
+  React.useEffect(() => {
+    const accountToken = localStorage.getItem('safepath_token');
+    setShowCells(!sampleData && areaEvidenceRequested && !!accountToken && accountToken !== 'demo-jwt-token');
+  }, [sampleData, areaEvidenceRequested]);
 
   React.useEffect(() => {
     if (!host.current || !token) return;
@@ -358,7 +361,12 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
       facilityMarkers.current.forEach(marker => marker.remove());
       facilityMarkers.current = [];
       const groups: {items: FacilityItem[]; x: number; y: number}[] = [];
-      for (const item of facilityItems.filter(place => validPoint(place.coordinates))) {
+      const bounds = instance.getBounds();
+      const latitudePad = (bounds.getNorth() - bounds.getSouth()) * 0.1;
+      const longitudePad = (bounds.getEast() - bounds.getWest()) * 0.1;
+      for (const item of facilityItems.filter(place => validPoint(place.coordinates) &&
+        place.coordinates[0] >= bounds.getSouth() - latitudePad && place.coordinates[0] <= bounds.getNorth() + latitudePad &&
+        place.coordinates[1] >= bounds.getWest() - longitudePad && place.coordinates[1] <= bounds.getEast() + longitudePad)) {
         const pixel = instance.project(toLngLat(item.coordinates));
         const group = groups.find(candidate => Math.hypot(candidate.x - pixel.x, candidate.y - pixel.y) < 52);
         if (group) {
@@ -401,7 +409,7 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
           const note = document.createElement('p'); note.textContent = items[0].detail; content.append(note);
           if (items[0].sourceUrl) {
             const link = document.createElement('a'); link.href = items[0].sourceUrl;
-            link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View public data source'; content.append(link);
+            link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View public source or licence'; content.append(link);
           }
         }
         facilityMarkers.current.push(new mapboxgl.Marker({element}).setLngLat(toLngLat(center))
@@ -464,7 +472,7 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
         <div><span>Safety evidence</span><strong>{sampleData ? 'Sample' : typeof activeRoute.safetyScore === 'number' ? `${activeRoute.safetyScore}/100` : 'Unassessed'}</strong></div>
       </div>}
       <small>{routes.length === 0 ? 'Choose locations and try routing again.' : sampleData ? 'Illustrative journey; no live safety prediction.' : `${providerLabel}${activeRoute?.routingProvider?.includes('fallback') ? ' fallback' : ''} route · Safety scores reflect available evidence, not a guarantee.`}</small>
-      <small className="sp-mapbox-facility-status" role="status">{verifiedPlaces.length} verified directory places · {listedFacilities.length} public route facilities{sampleData ? ` · ${samplePlaces.length} sample places` : ''}. {facilityState}</small>
+      <small className="sp-mapbox-facility-status" role="status">{verifiedPlaces.length} verified directory places · {listedFacilities.length} public route facilities{sampleData ? ` · ${samplePlaces.length} illustrative place records` : ''}. {facilityState}</small>
       {sampleData && showRiskZones && <small className="sp-mapbox-sample-note">Rose areas are illustrative sample zones, not measured risk.</small>}
     </div>
     {!sampleData && facilityItems.length > 0 && <div className="sp-mapbox-facility-legend" aria-label="Facility marker legend">
