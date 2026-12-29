@@ -308,7 +308,7 @@ export class SafetyIntelligenceService {
       const lng = coord[0];
       
       // Basic bounds check to prevent extreme malformed coordinates
-      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
         isMalformed = true;
         return;
       }
@@ -357,12 +357,14 @@ export class SafetyIntelligenceService {
       }
     }
     // A route aggregate must not reveal suppressed cell intelligence indirectly.
-    const allCellsPublishable = publishedCells.length === cells.length;
+    const allCellsAssessable = publishedCells.length === cells.length &&
+      publishedCells.every(cell => cell.dataStatus === 'SUFFICIENT' &&
+        typeof cell.safetyScore === 'number' && Number.isFinite(cell.safetyScore));
 
     return {
-      overallConfidence: allCellsPublishable ? avgConfidence : 0,
-      routeQualityScore: allCellsPublishable && avgScore !== null ? avgScore : 0,
-      dataStatus: allCellsPublishable && scoredCellsCount > 0 ? 'SUFFICIENT' : 'INSUFFICIENT_DATA',
+      overallConfidence: allCellsAssessable ? avgConfidence : 0,
+      routeQualityScore: allCellsAssessable && scoredCellsCount === cells.length && avgScore !== null ? avgScore : 0,
+      dataStatus: allCellsAssessable && scoredCellsCount === cells.length ? 'SUFFICIENT' : 'INSUFFICIENT_DATA',
       explainableFactors: {
         incidentDensity: incidentDensitySum,
         staleData: staleDataCount > uniqueHashes.size * 0.5,

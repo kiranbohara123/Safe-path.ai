@@ -56,6 +56,29 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     expect(result.cells).toEqual([]);
   });
 
+  it('does not rate a route when one published cell is unassessed or stale', async () => {
+    const base = {geohash: '9q8yy', score: 70, confidence: 0.8, sampleSize: 10,
+      distinctContributors: 10, containsSensitiveTypes: false, temporallySparse: false,
+      dataStatus: 'SUFFICIENT', lastUpdated: new Date(), context: {incidentDensity: 2, environmentalFlags: []}};
+    const compute = jest.spyOn(SafetyIntelligenceService as any, 'getOrComputeCell');
+    try {
+      for (const second of [
+        {...base, geohash: '9q8yz', score: null, dataStatus: 'INSUFFICIENT_DATA'},
+        {...base, geohash: '9q8yz', lastUpdated: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)},
+      ]) {
+        compute.mockResolvedValueOnce(base).mockResolvedValueOnce(second);
+        const result = await SafetyIntelligenceService.evaluateRoute([
+          [-122.4194, 37.7749], [-122.416, 37.777],
+        ]);
+        expect(result.dataStatus).toBe('INSUFFICIENT_DATA');
+        expect(result.routeQualityScore).toBe(0);
+        expect(result.overallConfidence).toBe(0);
+      }
+    } finally {
+      compute.mockRestore();
+    }
+  });
+
   it('strips internal fields when serializing to PublishedSafetyCellResult', () => {
     const mockDoc = {
       geohash: '9q8yy',
@@ -126,6 +149,10 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     await expect(SafetyIntelligenceService.evaluateRoute(malformedRoute)).rejects.toThrow(
       'Malformed coordinates provided'
     );
+  });
+
+  it('rejects non-finite route coordinates before geohash encoding', async () => {
+    await expect(SafetyIntelligenceService.evaluateRoute([[NaN, 37.7749]])).rejects.toThrow('Malformed coordinates provided');
   });
 });
 
