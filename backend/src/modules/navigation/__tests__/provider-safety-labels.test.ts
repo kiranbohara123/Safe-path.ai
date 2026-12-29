@@ -37,6 +37,14 @@ it('preserves provider provenance and never labels unassessed routes safest', as
   expect(result[0].name).not.toMatch(/safe(st|ty-aware)/i);
 });
 
+it('does not mark a partial public-evidence route as safest', async () => {
+  analyze.mockResolvedValue({...unavailable, safetyScore: 66, confidenceScore: 55, dataStatus: 'LIMITED_DATA'});
+  const result = await getDirections(12.97,77.59,12.98,77.60);
+  expect(result[0].name).toMatch(/partial/i);
+  expect(result[0].type).toBe('fastest');
+  expect(result[0].type).not.toBe('safest');
+});
+
 it('labels a same-mode fallback without implying a safety guarantee', async () => {
   analyze.mockResolvedValue(unavailable);
   provider.getRoute.mockResolvedValue({

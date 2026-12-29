@@ -276,7 +276,7 @@ export const getDirections = async (
       const fastest=[...ordered].sort((a,b)=>a.estimatedTime-b.estimatedTime||a.distanceMeters-b.distanceMeters)[0];
       const strongest=[...ordered].filter(r=>typeof r.safetyScore==='number'&&Number.isFinite(r.safetyScore)&&r.dataStatus!=='UNAVAILABLE').sort((a,b)=>b.safetyScore-a.safetyScore)[0];
       for(const r of ordered) {
-        if(r===strongest){r.name=r===fastest?'Higher evidence score · fastest (partial)':'Higher evidence score (partial)';r.type='safest';}
+        if(r===strongest){r.name=r===fastest?'Higher evidence score · fastest (partial)':'Higher evidence score (partial)';r.type=r===fastest?'fastest':'balanced';}
         else if(r===fastest){r.name='Fastest available route';r.type='fastest';}
         else {r.name='Alternative route';r.type='balanced';}
         if(r.warnings.some((w:string)=>w.startsWith('Cached OSRM route'))) r.name += ' (cached route)';

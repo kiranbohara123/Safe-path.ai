@@ -192,7 +192,7 @@ export const MapPage: React.FC = () => {
         if(pos?.length===2) setDriverLocation([pos[1],pos[0]]);
         if(ride.status==='arrived') setApproachETA('Arrived');
         const coordinates:[number,number][]=ride.aiSafeRouteGeometry.coordinates.map(([x,y]:number[])=>[y,x]);
-        const saved:RouteOption={id:'booking-'+ride._id,name:'Booked route',type:'safest',
+        const saved:RouteOption={id:'booking-'+ride._id,name:'Booked route',type:'balanced',
           distance:ride.routeDistanceMeters ? (ride.routeDistanceMeters/1000).toFixed(1)+' km' : 'Distance unavailable',duration:ride.routeDurationMinutes ? Math.round(ride.routeDurationMinutes)+' min' : 'Time unavailable',safetyScore:null,confidenceScore:0,dataStatus:'UNAVAILABLE',coordinates};
         setRoutes([saved]); setSelectedRoute(saved); setMapCenter(coordinates[0]); setRouteConfirmed(true);
       });
