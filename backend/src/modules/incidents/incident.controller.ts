@@ -1,6 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { Incident, IncidentType } from './incident.model';
 import { ObservationAdmissionService } from './admission/observation-admission.service';
+import { invalidateCellsNear } from '../safety-intelligence/cell-invalidation';
+import { logger } from '../../core/logger';
+
+const invalidateIncidentCells = async (incident: {location?: {coordinates?: number[]}}) => {
+  const point = incident.location?.coordinates;
+  if (!Array.isArray(point) || point.length !== 2) return;
+  try { await invalidateCellsNear(point[1], point[0]); }
+  catch { logger.warn('Safety cell invalidation failed'); }
+};
 
 export const reportIncident = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -63,6 +72,7 @@ export const reportIncident = async (req: Request, res: Response, next: NextFunc
 
       // Mark idempotency complete
       await ObservationAdmissionService.finalizeAdmission(userId, idempotencyKey, admissionResult.fingerprint!);
+      if (incident.moderationState === 'approved' && incident.status === 'active') await invalidateIncidentCells(incident);
 
       // Strip server-internal fields before responding
       const safeIncident = {
@@ -288,6 +298,8 @@ export const moderateIncident = async (req: Request, res: Response, next: NextFu
     if (!incident) {
       return res.status(404).json({ status: 'error', message: 'Incident not found' });
     }
+
+    if (incident.moderationState === 'approved') await invalidateIncidentCells(incident);
 
     res.status(200).json({ status: 'success', data: { incident } });
   } catch (error) {

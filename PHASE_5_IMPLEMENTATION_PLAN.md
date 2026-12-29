@@ -12,14 +12,14 @@
 
 | Gate | Work | Acceptance evidence | State |
 | --- | --- | --- | --- |
-| 5D | Temporal decay and independent confidence | Existing 5D tests and contract review | Engine implemented; 115 focused 5D/baseline intelligence tests pass; final acceptance review pending |
-| 5E | Aggregate validated evidence into cells | Contributor-aware privacy, trust and decay weighting, no unverified safety claims | 5D-backed contributor aggregation is wired into cell publication metadata; 36 intelligence tests pass; authoritative score integration and invalidation pending |
-| 5F | Connect cell intelligence to route scoring | Deterministic route comparison with uncertainty and no formula drift | Route aggregates now suppress scores when any constituent cell is not publishable; full 5E-to-route scoring integration pending |
-| 5G–5H | Add bounded viewport API/cache and frontend intelligence state | Freshness, privacy boundaries, loading/error state | Existing baseline viewport service; completion pending |
-| 5I–5J | Integrated Mapbox ride map and cell information UI | GraphHopper route geometry appears on Mapbox with pickup, destination, driver movement, trip state, accessible legend, uncertainty, and freshness on mobile and desktop | Runtime-configured Mapbox route renderer builds with satellite/navigation styles and Leaflet fallback; provider token, browser verification, safety overlays and cell UI pending |
-| 5K | Realtime intelligence | Authorized updates reach active journeys without cross-account leakage | Pending |
-| 5L–5N | Security, privacy, regression, forensic review, final acceptance | All gates pass against isolated and production-like environments | Pending |
-| Routing integration | GraphHopper provider, configuration, timeout/fallback, normalized route contract | Side-by-side Bengaluru and Manhattan routes, outage tests, production credentials and usage review | Provider adapter implemented locally; integration and rollout pending |
+| 5D | Temporal decay and independent confidence | Existing 5D tests and contract review | Engine implemented; 115 focused 5D/baseline intelligence tests passed; final acceptance review pending |
+| 5E | Aggregate validated evidence into cells | Contributor-aware privacy, trust and decay weighting, no unverified safety claims | Published metadata and legacy penalty input now use approved, deduplicated reports; approved report changes expire nearby derived cells; end-to-end invalidation acceptance pending |
+| 5F | Connect cell intelligence to route scoring | Deterministic route comparison with uncertainty and no formula drift | Route aggregates suppress scores if any cell is not publishable; full cell-snapshot ranking and comparison pending |
+| 5G–5H | Add bounded viewport API/cache and frontend intelligence state | Freshness, privacy boundaries, loading/error state | Bounded authenticated API and on-demand Mapbox cells UI implemented locally; cache invalidation and live browser acceptance pending |
+| 5I–5J | Integrated Mapbox ride map and cell information UI | GraphHopper route geometry appears on Mapbox with pickup, destination, driver movement, trip state, accessible legend, uncertainty, and freshness on mobile and desktop | Live GraphHopper/Mapbox Standard routes verified in both cities; cell UI added locally; satellite and narrow-screen acceptance pending |
+| 5K | Realtime intelligence | Authorized updates reach active journeys without cross-account leakage | 30-second client refresh added for opened cell layer; versioned push and invalidation pending |
+| 5L–5N | Security, privacy, regression, forensic review, final acceptance | All gates pass against isolated and production-like environments | Partial focused tests and type checks pass; complete acceptance pending |
+| Routing integration | GraphHopper provider, configuration, timeout/fallback, normalized route contract | Side-by-side Bengaluru and Manhattan routes, outage tests, production credentials and usage review | Deployed and visually verified for driving in both target cities; safety-area custom models blocked by current plan |
 
 ## Critical path and release slices
 
@@ -57,7 +57,7 @@
 
 - A server-side GraphHopper key and an account tier that supports custom-model flexible mode are needed for the safety-penalty gate. The adapter and contract tests can run without a paid account; live routing and custom-model acceptance cannot.
 - A restricted Mapbox public token, approved usage budget, and tested map-load estimate are needed for the Mapbox gate. Mapbox GL JS v3 is billed by map loads; style changes within one initialized map do not trigger another load. Avoid remounting the map during trip-state changes.
-- On 29 Dec the owner created both accounts. Free GraphHopper and no-card Mapbox demo access are confirmed. Local provider credentials were used in memory only; no keys are stored in source or added to Render. Production integration remains gated on provider capability, restricted token, budget and explicit rollout approval. Do not put key values in chat or source control.
+- On 29 Dec the owner created both accounts and authorized using their existing credentials. The GraphHopper key and Mapbox public token are configured in Render, with no key values in source control. The live app uses GraphHopper and Mapbox Standard vector tiles. The current Free/demo account capabilities do not enable custom-model flexible mode or satellite tiles; no paid upgrade was made.
 - Enable new routing and map providers behind configuration in a test environment, compare fixed city journeys, then increase exposure after monitoring the acceptance signals. Keep the working map and provider available for rollback. Do not change production configuration or buy a paid plan just to satisfy a checklist.
 
 Phase 5 is complete only when every 5E–5N gate and the routing/map acceptance matrix passes. The earlier 5D-only prompt limited that task's scope; it did not complete the rest of Phase 5.
@@ -99,4 +99,11 @@ References: [GraphHopper routing](https://docs.graphhopper.com/openapi/routing),
 - Deployment `9b21cf9` is live. The passenger map requested GraphHopper **driving** routes for Cubbon Park → MG Road Metro, Bengaluru and City Hall → Union Square, Manhattan. Bengaluru returned two genuine alternatives (selected 2.4 km, about 8 minutes); Manhattan returned three (selected 3.9 km, about 11 minutes). The server response and map panel identified GraphHopper as the route source.
 - Mapbox Standard vector tiles loaded in the production browser for both cities. The rendered route geometry, alternate lines, pickup and destination markers, distance and ETA were visually checked. The map keeps satellite mode off because the account has demo access.
 - The broader Phase 5 acceptance is still open: satellite imagery, safety-cell viewport display, realtime intelligence, custom-model safety areas, sustained availability, and narrow-screen browser acceptance have not been verified. Render's free instance returned 502 after sleeping; the route UI now shows a retry state instead of unrelated sample routes. Manhattan route pricing still uses the prototype's INR estimate and is not market-specific.
-- The live basic-map switch preserved the Manhattan GraphHopper route, 3.9 km distance and 11-minute ETA. Added a return control so riders can retry Mapbox without discarding the selected route; this control requires deployment verification.
+- The live basic-map switch preserved the Manhattan GraphHopper route, 3.9 km distance and 11-minute ETA. The return control also passed live browser verification without discarding the route.
+
+### Additional Phase 5 work awaiting live verification
+
+- Score penalties and publication thresholds now use the same admitted, deduplicated reports. Stale, invalid, or unassessed cells publish no numeric score or confidence. A cell computation version forces legacy cached scores to recompute; approved report creation and moderation expire nearby derived cells.
+- The authenticated, bounded viewport response now includes only aggregated cell bounds after privacy filtering. The Mapbox client can optionally draw these cells and show their partial score, confidence, evidence quality and freshness. It refreshes an opened layer every 30 seconds and on map movement. This is polling, not the versioned push required by gate 5K.
+- Mapbox Standard now starts with a pitched 3D view, with a 2D control and day/night lighting tied to the ride map. Satellite remains disabled on the demo account. The user can switch between Mapbox and the basic map without losing their route.
+- Focused safety service, aggregation and invalidation tests pass (44 total); frontend and backend TypeScript checks and the Vite production build pass. Live viewport/UI, mobile, realtime push, custom safety routing and satellite acceptance remain open.

@@ -48,6 +48,9 @@ export interface PublishedSafetyCellResult {
   /** Opaque cell identifier (geohash-based, but not raw geohash). */
   cellId: string;
 
+  /** Approximate bounds of this aggregated cell; never a report location. */
+  bounds: [number, number, number, number]; // minLat, minLng, maxLat, maxLng
+
   /**
    * Safety score (0–100) or null.
    * Null when data is INSUFFICIENT, UNAVAILABLE, or PRIVACY_RESTRICTED.

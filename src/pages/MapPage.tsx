@@ -775,6 +775,7 @@ export const MapPage: React.FC = () => {
           {mapboxToken && !useBasicMap ? <React.Suspense fallback={<div className="h-full grid place-items-center text-slate-200">Loading ride map…</div>}><MapboxRideMap
             token={mapboxToken}
             satelliteEnabled={mapboxSatelliteEnabled}
+            nightMode={night}
             routes={routes}
             selectedRouteId={selectedRoute?.id}
             onSelectRoute={activeRideId || isWaitingForRide || isNavigating ? undefined : setSelectedRoute}

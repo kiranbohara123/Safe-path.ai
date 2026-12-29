@@ -22,8 +22,7 @@ import {
   CELL_STALENESS_THRESHOLD_HOURS,
 } from './privacy-policy';
 import { getTemporalState } from '../safety/solar.utils';
-import { SENSITIVE_INCIDENT_TYPES } from './privacy-policy';
-import { aggregateCellEvidence } from './cell-evidence-aggregator';
+import { aggregateCellEvidence, selectAdmittedCellObservations } from './cell-evidence-aggregator';
 import { logger } from '../../core/logger';
 
 /**
@@ -52,10 +51,11 @@ export interface RouteEvaluationResult {
 }
 
 export class SafetyIntelligenceService {
+  private static readonly CELL_COMPUTATION_VERSION = '5E.1';
   private static readonly GEOHASH_PRECISION = 7; // ~150m x 150m cells (privacy-preserving)
   private static readonly CACHE_TTL_MS = 15 * 60 * 1000; // 15 mins
   private static readonly MIN_SAMPLE_SIZE = 3; // Minimum incidents to show high confidence
-  private static readonly MAX_VIEWPORT_CELLS = 500;
+  private static readonly MAX_VIEWPORT_CELLS = 200;
   private static readonly MAX_BBOX_DEGREES = 0.5; // ~55km — prevents country-scale extraction
 
   /**
@@ -125,9 +125,9 @@ export class SafetyIntelligenceService {
     }
 
     const overallStatus: IntelligenceDataStatus =
-      publishedCells.length > 0 ? 'SUFFICIENT' :
-      internalCells.length > 0 ? 'PRIVACY_RESTRICTED' :
-      'UNAVAILABLE';
+      publishedCells.length === 0 ? (internalCells.length > 0 ? 'PRIVACY_RESTRICTED' : 'UNAVAILABLE') :
+      publishedCells.every(cell => cell.dataStatus === 'SUFFICIENT') ? 'SUFFICIENT' :
+      publishedCells.some(cell => cell.dataStatus === 'STALE') ? 'STALE' : 'INSUFFICIENT_DATA';
 
     return {
       status: 'success',
@@ -167,8 +167,9 @@ export class SafetyIntelligenceService {
     }
 
     // Determine staleness
-    const hoursOld = (Date.now() - cell.lastUpdated.getTime()) / (1000 * 60 * 60);
-    const isStale = hoursOld > CELL_STALENESS_THRESHOLD_HOURS;
+    const updatedAtMs = cell.lastUpdated instanceof Date ? cell.lastUpdated.getTime() : NaN;
+    const hoursOld = (Date.now() - updatedAtMs) / (1000 * 60 * 60);
+    const isStale = !Number.isFinite(hoursOld) || hoursOld > CELL_STALENESS_THRESHOLD_HOURS;
 
     let dataStatus: IntelligenceDataStatus;
     if (isStale) {
@@ -188,9 +189,13 @@ export class SafetyIntelligenceService {
 
     // Determine classification from score
     let classification: 'LOW_RISK' | 'MODERATE_RISK' | 'ELEVATED_RISK' | null = null;
-    if (dataStatus === 'SUFFICIENT' && cell.score !== null) {
-      if (cell.score >= 75) classification = 'LOW_RISK';
-      else if (cell.score >= 50) classification = 'MODERATE_RISK';
+    const validConfidence = Number.isFinite(cell.confidence) && cell.confidence >= 0 && cell.confidence <= 1;
+    const publishedScore = dataStatus === 'SUFFICIENT' && validConfidence && typeof cell.score === 'number' &&
+      Number.isFinite(cell.score) && cell.score >= 0 && cell.score <= 100 ? cell.score : null;
+    if (dataStatus === 'SUFFICIENT' && publishedScore === null) dataStatus = 'INSUFFICIENT_DATA';
+    if (publishedScore !== null) {
+      if (publishedScore >= 75) classification = 'LOW_RISK';
+      else if (publishedScore >= 50) classification = 'MODERATE_RISK';
       else classification = 'ELEVATED_RISK';
     }
 
@@ -206,10 +211,11 @@ export class SafetyIntelligenceService {
 
     return {
       cellId: `cell-${cell.geohash}`,
-      safetyScore: cell.score,
-      confidence: cell.score !== null ? cell.confidence : null,
+      bounds: ngeohash.decode_bbox(cell.geohash),
+      safetyScore: publishedScore,
+      confidence: publishedScore !== null ? cell.confidence : null,
       dataStatus,
-      freshness: cell.lastUpdated.toISOString(),
+      freshness: Number.isFinite(updatedAtMs) ? cell.lastUpdated.toISOString() : new Date(0).toISOString(),
       temporalContext,
       evidenceQuality,
       classification,
@@ -274,9 +280,9 @@ export class SafetyIntelligenceService {
 
     const cells: ISafetyCell[] = [];
     
-    for (const hash of bboxes) {
-      const cell = await this.getOrComputeCell(hash);
-      if (cell) cells.push(cell);
+    for (let offset = 0; offset < bboxes.length; offset += 8) {
+      const batch = await Promise.all(bboxes.slice(offset, offset + 8).map(hash => this.getOrComputeCell(hash)));
+      cells.push(...batch.filter((cell): cell is ISafetyCell => Boolean(cell)));
     }
 
     return cells;
@@ -384,7 +390,8 @@ export class SafetyIntelligenceService {
     let cell = await SafetyCell.findOne({ geohash });
     
     // Cache hit and fresh
-    if (cell && (Date.now() - cell.lastUpdated.getTime()) < this.CACHE_TTL_MS) {
+    if (cell && cell.computationVersion === this.CELL_COMPUTATION_VERSION &&
+      (Date.now() - cell.lastUpdated.getTime()) < this.CACHE_TTL_MS) {
       return cell;
     }
 
@@ -407,17 +414,14 @@ export class SafetyIntelligenceService {
       }
     });
 
-    // Fail closed for publication if legacy/pending evidence affects this cell.
-    // The scoring baseline is preserved until Phase 5E replaces it.
-    const allApproved = incidents.every(incident => incident.moderationState === 'approved');
-
     // Time decay & confidence logic
     let scorePenalty = 0;
     let totalWeight = 0;
     const now = Date.now();
     const evidenceSummary = aggregateCellEvidence(incidents, latitude, longitude, now);
+    const admittedIncidents = selectAdmittedCellObservations(incidents, now);
 
-    for (const incident of incidents) {
+    for (const incident of admittedIncidents) {
       // Exponential time decay: 1.0 for today, decaying to ~0.1 at 30 days
       const daysOld = (now - incident.createdAt.getTime()) / (1000 * 60 * 60 * 24);
       const timeWeight = Math.max(0.1, Math.exp(-daysOld / 7));
@@ -437,10 +441,10 @@ export class SafetyIntelligenceService {
     let cellConfidence = 0.5; // Base uncertainty
     let dataStatus: 'SUFFICIENT' | 'INSUFFICIENT_DATA' = 'SUFFICIENT';
 
-    if (incidents.length >= this.MIN_SAMPLE_SIZE) {
+    if (admittedIncidents.length >= this.MIN_SAMPLE_SIZE) {
       cellConfidence = Math.min(1.0, 0.5 + (totalWeight * 0.1));
     } else {
-      cellConfidence = Math.max(0.0, 0.2 + (incidents.length * 0.1)); // Low uncertainty if sparse data
+      cellConfidence = Math.max(0.0, 0.2 + (admittedIncidents.length * 0.1)); // Low uncertainty if sparse data
       dataStatus = 'INSUFFICIENT_DATA';
       finalScore = null; // NEVER assume safe if unknown
     }
@@ -515,21 +519,22 @@ export class SafetyIntelligenceService {
     }
     
     cell.dataStatus = dataStatus;
+    cell.computationVersion = this.CELL_COMPUTATION_VERSION;
     cell.score = finalScore;
     cell.confidence = cellConfidence;
-    cell.sampleSize = incidents.length;
-    cell.distinctContributors = allApproved ? evidenceSummary.distinctContributors : 0;
-    cell.containsSensitiveTypes = incidents.some(incident => SENSITIVE_INCIDENT_TYPES.has(incident.type));
+    cell.sampleSize = evidenceSummary.sampleSize;
+    cell.distinctContributors = evidenceSummary.distinctContributors;
+    cell.containsSensitiveTypes = evidenceSummary.containsSensitiveTypes;
     cell.temporallySparse = evidenceSummary.temporallySparse;
     cell.lastUpdated = new Date();
     cell.context = {
-      incidentDensity: incidents.length,
+      incidentDensity: admittedIncidents.length,
       trend: 'unknown', // Need historical delta for actual trend
       environmentalFlags: flags
     };
     cell.sourceComposition = {
-      historicalIncidents: incidents.filter(i => (now - i.createdAt.getTime()) > 48*60*60*1000).length,
-      recentReports: incidents.filter(i => (now - i.createdAt.getTime()) <= 48*60*60*1000).length,
+      historicalIncidents: admittedIncidents.filter(i => (now - i.createdAt.getTime()) > 48*60*60*1000).length,
+      recentReports: admittedIncidents.filter(i => (now - i.createdAt.getTime()) <= 48*60*60*1000).length,
       sosEvents: 0 // Tracked separately — SOS events require dedicated query
     };
 

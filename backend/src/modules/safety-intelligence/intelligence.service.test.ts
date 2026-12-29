@@ -42,9 +42,23 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     expect((SafetyIntelligenceService as any).toPublishedCell(cell)).toBeNull();
   });
 
+  it('recomputes a fresh-looking cell made by an older scoring version', async () => {
+    (SafetyCell.findOne as jest.Mock).mockResolvedValue({
+      geohash: '9q8yy', score: 99, confidence: 0.9, sampleSize: 10,
+      computationVersion: '5E.0', lastUpdated: new Date(),
+      save: jest.fn().mockResolvedValue(true),
+    });
+    (Incident.find as jest.Mock).mockResolvedValue([]);
+    const result = await SafetyIntelligenceService.evaluateRoute([[-122.4194, 37.7749]]);
+    expect(Incident.find).toHaveBeenCalled();
+    expect(result.dataStatus).toBe('INSUFFICIENT_DATA');
+    expect(result.cells).toEqual([]);
+  });
+
   it('does not reveal a suppressed cell through a route aggregate', async () => {
     (SafetyCell.findOne as jest.Mock).mockResolvedValue({
       geohash: '9q8yy', score: 15, confidence: 0.9, sampleSize: 20,
+      computationVersion: '5E.1',
       distinctContributors: 1, containsSensitiveTypes: false, temporallySparse: false,
       lastUpdated: new Date(), context: {incidentDensity: 20, environmentalFlags: []},
     });
@@ -98,6 +112,38 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     expect((published as any).__v).toBeUndefined();
     expect((published as any).internalNote).toBeUndefined();
     expect(published?.cellId).toBe('cell-9q8yy');
+    expect(published?.bounds).toHaveLength(4);
+    expect(published?.bounds.every(Number.isFinite)).toBe(true);
+  });
+
+  it('does not publish a numeric score from a stale or unassessed cell', () => {
+    const base = {geohash: '9q8yy', score: 85, confidence: 0.8, sampleSize: 15,
+      distinctContributors: 15, containsSensitiveTypes: false, temporallySparse: false,
+      dataStatus: 'SUFFICIENT', lastUpdated: new Date()};
+    for (const cell of [
+      {...base, lastUpdated: new Date(Date.now() - 2 * 60 * 60 * 1000)},
+      {...base, dataStatus: 'INSUFFICIENT_DATA'},
+    ]) {
+      const published = (SafetyIntelligenceService as any).toPublishedCell(cell);
+      expect(published.safetyScore).toBeNull();
+      expect(published.confidence).toBeNull();
+      expect(published.classification).toBeNull();
+    }
+  });
+
+  it('reports stale viewport data instead of claiming sufficient coverage', async () => {
+    const lookup = jest.spyOn(SafetyIntelligenceService as any, 'getIntelligenceInBounds').mockResolvedValue([{
+      geohash: '9q8yy', score: 85, confidence: 0.8, sampleSize: 15,
+      distinctContributors: 15, containsSensitiveTypes: false, temporallySparse: false,
+      dataStatus: 'SUFFICIENT', lastUpdated: new Date(Date.now() - 2 * 60 * 60 * 1000),
+    }]);
+    try {
+      const response = await SafetyIntelligenceService.getPublishedIntelligence(37.77, -122.42, 37.78, -122.41);
+      expect(response.data.meta.dataStatus).toBe('STALE');
+      expect(response.data.cells[0].safetyScore).toBeNull();
+    } finally {
+      lookup.mockRestore();
+    }
   });
 
   beforeEach(() => {
@@ -142,6 +188,24 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     const cell = result.cells[0];
     expect(cell.dataStatus).toBe('SUFFICIENT');
     expect(cell.safetyScore).not.toBeNull();
+  });
+
+  it('scores only approved, deduplicated contributor evidence', async () => {
+    (SafetyCell.findOne as jest.Mock).mockResolvedValue(null);
+    const incident = (reporter: string, moderationState: string, confidenceScore: number) => ({
+      reporter, moderationState, confidenceScore, type: 'poor_lighting', status: 'active',
+      location: {type: 'Point', coordinates: [-122.4194, 37.7749]}, createdAt: new Date(),
+    });
+    (Incident.find as jest.Mock).mockResolvedValue([
+      incident('a', 'approved', 0.5), incident('a', 'approved', 1),
+      incident('b', 'approved', 0.5), incident('c', 'approved', 0.5),
+      incident('d', 'pending', 1),
+    ]);
+    const result = await SafetyIntelligenceService.evaluateRoute([[-122.4194, 37.7749]]);
+    expect(result.dataStatus).toBe('SUFFICIENT');
+    expect(result.routeQualityScore).toBeGreaterThan(84);
+    expect(result.routeQualityScore).toBeLessThan(86);
+    expect(result.cells[0].safetyScore).toBe(result.routeQualityScore);
   });
 
   it('should throw an error for malformed coordinates', async () => {
@@ -496,6 +560,12 @@ describe('Phase 5B — Published Heatmap API', () => {
         __v: 1,
         geohash: '9q8yy',
         score: 65,
+        computationVersion: '5E.1',
+        dataStatus: 'SUFFICIENT',
+        distinctContributors: 5,
+        sampleSize: 5,
+        containsSensitiveTypes: false,
+        temporallySparse: false,
         sourceComposition: { incidents: 2, safeHavens: 1 },
         lastUpdated: new Date(),
         context: { incidentDensity: 3, trend: 'unknown', environmentalFlags: [] },

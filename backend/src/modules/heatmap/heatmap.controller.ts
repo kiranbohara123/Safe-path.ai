@@ -27,13 +27,14 @@ export const getHeatmapData = async (req: Request, res: Response, next: NextFunc
       });
     }
 
-    const parsedMinLat = parseFloat(minLat as string);
-    const parsedMinLng = parseFloat(minLng as string);
-    const parsedMaxLat = parseFloat(maxLat as string);
-    const parsedMaxLng = parseFloat(maxLng as string);
+    const parseBound = (value: unknown) => typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+    const parsedMinLat = parseBound(minLat);
+    const parsedMinLng = parseBound(minLng);
+    const parsedMaxLat = parseBound(maxLat);
+    const parsedMaxLng = parseBound(maxLng);
 
     // NaN check
-    if ([parsedMinLat, parsedMinLng, parsedMaxLat, parsedMaxLng].some(v => isNaN(v))) {
+    if ([parsedMinLat, parsedMinLng, parsedMaxLat, parsedMaxLng].some(v => !Number.isFinite(v))) {
       return res.status(400).json({
         status: 'error',
         error: {

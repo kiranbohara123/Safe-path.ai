@@ -2,6 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ISafetyCell extends Document {
   geohash: string;
+  computationVersion?: string;
   dataStatus: 'SUFFICIENT' | 'INSUFFICIENT_DATA';
   score: number | null; // Null when insufficient data
   confidence: number; // 0.0 to 1.0
@@ -24,6 +25,7 @@ export interface ISafetyCell extends Document {
 
 const safetyCellSchema = new Schema<ISafetyCell>({
   geohash: { type: String, required: true, unique: true, index: true },
+  computationVersion: { type: String },
   dataStatus: { type: String, enum: ['SUFFICIENT', 'INSUFFICIENT_DATA'], default: 'INSUFFICIENT_DATA' },
   score: { type: Number, min: 0, max: 100, default: null },
   confidence: { type: Number, required: true, min: 0, max: 1 },

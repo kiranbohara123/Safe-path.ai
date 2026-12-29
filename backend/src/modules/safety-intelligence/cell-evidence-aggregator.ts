@@ -20,6 +20,28 @@ export interface CellEvidenceSummary {
   dataStatus: IntelligenceDataStatus;
 }
 
+/** The scoring input and publication summary must use the same admitted reports. */
+export function selectAdmittedCellObservations(
+  observations: readonly CellEvidence[], evaluationTimeMs: number,
+): CellEvidence[] {
+  const contributorHours = new Set<string>();
+  const minimumTime = evaluationTimeMs - PUBLICATION_WINDOW_DAYS * 86_400_000;
+  return observations.filter(observation => {
+    if (observation.status !== 'active' || observation.moderationState !== 'approved') return false;
+    const when = observation.createdAt?.getTime();
+    const reporter = String((observation.reporter as { _id?: unknown })?._id ?? observation.reporter ?? '');
+    const point = observation.location?.coordinates;
+    if (!when || when < minimumTime || when > evaluationTimeMs + 5_000 || !reporter || reporter === '[object Object]' ||
+      !Array.isArray(point) || !validateCoordinates(point[1], point[0]) ||
+      !Number.isFinite(observation.confidenceScore) || observation.confidenceScore < 0 || observation.confidenceScore > 1) return false;
+    if (getTemporalState(point[1], point[0], when) === 'UNKNOWN') return false;
+    const dedupeKey = reporter + ':' + Math.floor(when / 3_600_000);
+    if (contributorHours.has(dedupeKey)) return false;
+    contributorHours.add(dedupeKey);
+    return true;
+  });
+}
+
 export function aggregateCellEvidence(
   observations: readonly CellEvidence[], latitude: number, longitude: number, evaluationTimeMs: number,
 ): CellEvidenceSummary {
@@ -28,25 +50,15 @@ export function aggregateCellEvidence(
   }
   const evaluationContext = getTemporalState(latitude, longitude, evaluationTimeMs);
   const evidence: WeightedEvidence[] = [];
-  const contributorHours = new Set<string>();
   const hours = new Set<number>();
   let containsSensitiveTypes = false;
-  const minimumTime = evaluationTimeMs - PUBLICATION_WINDOW_DAYS * 86_400_000;
 
-  for (const observation of observations) {
-    if (observation.status !== 'active' || observation.moderationState !== 'approved') continue;
-    const when = observation.createdAt?.getTime();
+  for (const observation of selectAdmittedCellObservations(observations, evaluationTimeMs)) {
+    const when = observation.createdAt.getTime();
     const reporter = String((observation.reporter as { _id?: unknown })?._id ?? observation.reporter ?? '');
     const point = observation.location?.coordinates;
-    if (!when || when < minimumTime || when > evaluationTimeMs + 5_000 || !reporter || reporter === '[object Object]' ||
-      !Array.isArray(point) || !validateCoordinates(point[1], point[0]) ||
-      !Number.isFinite(observation.confidenceScore) || observation.confidenceScore < 0 || observation.confidenceScore > 1) continue;
     const evidenceContext = getTemporalState(point[1], point[0], when);
-    if (evidenceContext === 'UNKNOWN') continue;
     const hour = Math.floor(when / 3_600_000);
-    const dedupeKey = reporter + ':' + hour;
-    if (contributorHours.has(dedupeKey)) continue;
-    contributorHours.add(dedupeKey);
     hours.add(hour);
     containsSensitiveTypes ||= SENSITIVE_INCIDENT_TYPES.has(observation.type);
     const decay = TemporalDecayEngine.calculateDecay(when, evaluationTimeMs);
