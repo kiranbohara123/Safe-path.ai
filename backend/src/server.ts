@@ -9,6 +9,7 @@ import { setupTripSockets } from './modules/trips/trip.socket';
 import { setupRideSockets } from './modules/rides/ride.socket';
 import { setupSafetySockets } from './modules/safety/safety.socket';
 import { SafetyIntelligenceService } from './modules/safety-intelligence/intelligence.service';
+import { setupIntelligenceSockets } from './modules/safety-intelligence/intelligence.socket';
 
 const server = http.createServer(app);
 
@@ -29,6 +30,7 @@ setupSosSockets(io);
 setupTripSockets(io);
 setupRideSockets(io);
 setupSafetySockets(io);
+setupIntelligenceSockets(io);
 
 import { connectRedis } from './config/redis';
 

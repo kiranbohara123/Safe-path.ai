@@ -38,6 +38,9 @@ export enum IntelligenceEventType {
 
   /** A batch of cells within a viewport has been refreshed. */
   VIEWPORT_REFRESH = 'intelligence:viewport_refresh',
+
+  /** Tells an authenticated viewer to refetch their own privacy-filtered viewport. */
+  REFRESH_HINT = 'intelligence:refresh_hint',
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -135,4 +138,8 @@ export interface ViewportRefreshEvent extends IntelligenceEvent {
 
   /** Number of cells updated in this refresh. */
   cellCount: number;
+}
+
+export interface RefreshHintEvent extends IntelligenceEvent {
+  type: IntelligenceEventType.REFRESH_HINT;
 }

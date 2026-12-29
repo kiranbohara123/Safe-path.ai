@@ -2,6 +2,7 @@ import React from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { RouteOption } from '../../types';
+import { globalSocket } from '../../context/SafetyContext';
 
 type LatLng = [number, number];
 type PublishedCell = {
@@ -232,10 +233,34 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
         setCellState(error instanceof Error ? error.message : 'Cell intelligence unavailable.');
       }
     };
+    const watch = () => {
+      const bounds = instance.getBounds();
+      if (!globalSocket.connected || !bounds || instance.getZoom() < 15) {
+        if (globalSocket.connected) globalSocket.emit('intelligence:unwatch');
+        return;
+      }
+      globalSocket.emit('intelligence:watch', {minLat: bounds.getSouth(), minLng: bounds.getWest(),
+        maxLat: bounds.getNorth(), maxLng: bounds.getEast()});
+    };
+    const move = () => {watch(); void refresh();};
+    let lastVersion = 0;
+    const onConnect = () => {lastVersion = 0; watch(); void refresh();};
+    const onHint = (event: {version?: unknown; contractVersion?: unknown}) => {
+      if (event?.contractVersion !== '5B.2' || !Number.isSafeInteger(event.version) ||
+        (event.version as number) <= lastVersion) return;
+      lastVersion = event.version as number;
+      void refresh();
+    };
     void refresh();
-    instance.on('moveend', refresh);
-    const timer = window.setInterval(refresh, 30_000);
-    return () => {active = false; request?.abort(); window.clearInterval(timer); instance.off('moveend', refresh);};
+    watch();
+    instance.on('moveend', move);
+    globalSocket.on('connect', onConnect);
+    globalSocket.on('intelligence:refresh_hint', onHint);
+    // Recover after missed socket events or a disconnected browser session.
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {active = false; request?.abort(); window.clearInterval(timer); instance.off('moveend', move);
+      globalSocket.off('connect', onConnect); globalSocket.off('intelligence:refresh_hint', onHint);
+      if (globalSocket.connected) globalSocket.emit('intelligence:unwatch');};
   }, [ready, showCells]);
 
   React.useEffect(() => {
