@@ -372,8 +372,9 @@ export class SafetyIntelligenceService {
       routeQualityScore: allCellsAssessable && scoredCellsCount === cells.length && avgScore !== null ? avgScore : 0,
       dataStatus: allCellsAssessable && scoredCellsCount === cells.length ? 'SUFFICIENT' : 'INSUFFICIENT_DATA',
       explainableFactors: {
-        incidentDensity: incidentDensitySum,
-        staleData: staleDataCount > uniqueHashes.size * 0.5,
+        // Internal cell counts must not reveal evidence hidden by publication rules.
+        incidentDensity: allCellsAssessable ? incidentDensitySum : 0,
+        staleData: allCellsAssessable && staleDataCount > uniqueHashes.size * 0.5,
         environmentalContextAvailable: !envProviderIsProduction // In production without real source, env is unavailable
       },
       cells: publishedCells

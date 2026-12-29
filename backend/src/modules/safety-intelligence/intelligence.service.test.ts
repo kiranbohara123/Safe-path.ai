@@ -68,6 +68,8 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
     expect(result.routeQualityScore).toBe(0);
     expect(result.overallConfidence).toBe(0);
     expect(result.cells).toEqual([]);
+    expect(result.explainableFactors.incidentDensity).toBe(0);
+    expect(result.explainableFactors.staleData).toBe(false);
   });
 
   it('does not rate a route when one published cell is unassessed or stale', async () => {
@@ -87,6 +89,8 @@ describe('SafetyIntelligenceService Phase 2 Verification', () => {
         expect(result.dataStatus).toBe('INSUFFICIENT_DATA');
         expect(result.routeQualityScore).toBe(0);
         expect(result.overallConfidence).toBe(0);
+        expect(result.explainableFactors.incidentDensity).toBe(0);
+        expect(result.explainableFactors.staleData).toBe(false);
       }
     } finally {
       compute.mockRestore();

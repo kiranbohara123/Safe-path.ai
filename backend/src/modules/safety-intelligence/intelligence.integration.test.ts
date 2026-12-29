@@ -58,5 +58,6 @@ describe('published cell integration with isolated MongoDB', () => {
     expect(suppressed.dataStatus).toBe('INSUFFICIENT_DATA');
     expect(suppressed.cells).toEqual([]);
     expect(suppressed.routeQualityScore).toBe(0);
+    expect(suppressed.explainableFactors.incidentDensity).toBe(0);
   });
 });
