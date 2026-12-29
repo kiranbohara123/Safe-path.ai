@@ -328,7 +328,7 @@ export const MapPage: React.FC = () => {
           sourceLat: originCoords[0],
           sourceLng: originCoords[1],
           destLat: destCoords[0],
-          destLng: destCoords[1], nightSafetyEnabled: night
+          destLng: destCoords[1], travelMode: 'driving', nightSafetyEnabled: night
         })
       });
       if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {

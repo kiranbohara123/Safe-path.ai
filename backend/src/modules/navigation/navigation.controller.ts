@@ -18,7 +18,7 @@ export const getSafeRoute = async (req: Request, res: Response, next: NextFuncti
   try {
     const { sourceLat, sourceLng, destLat, destLng, nightSafetyEnabled, travelMode } = req.body;
 
-    logger.info(`Requesting safe route from [${sourceLat}, ${sourceLng}] to [${destLat}, ${destLng}] (Mode: ${travelMode || 'default'})`);
+    logger.info(`Requesting route (mode: ${travelMode || 'default'})`);
 
     // ── Phase 3A: Load user's SafetyProfile for route personalisation ────
     // Profile retrieval is best-effort. Failure falls back to Phase 2 defaults.
