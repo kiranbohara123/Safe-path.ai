@@ -24,6 +24,8 @@ type Props = {
   selectedRouteId?: string;
   onSelectRoute?: (route: RouteOption) => void;
   userLocation: LatLng;
+  pickupName?: string;
+  destinationName?: string;
   driverLocation?: LatLng;
   driverSimulated?: boolean;
   sampleData?: boolean;
@@ -50,7 +52,7 @@ const sampleZone = (center: LatLng, radiusMeters: number): [number, number][] =>
   });
 };
 
-export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocation, driverLocation, driverSimulated, sampleData, onFallback, token, satelliteEnabled = false, nightMode = false, samplePlaces = [], sampleIncidents = [], showRiskZones = false, areaEvidenceRequested = false}: Props) {
+export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocation, pickupName, destinationName, driverLocation, driverSimulated, sampleData, onFallback, token, satelliteEnabled = false, nightMode = false, samplePlaces = [], sampleIncidents = [], showRiskZones = false, areaEvidenceRequested = false}: Props) {
   const host = React.useRef<HTMLDivElement>(null);
   const map = React.useRef<mapboxgl.Map | null>(null);
   const markers = React.useRef<mapboxgl.Marker[]>([]);
@@ -428,22 +430,34 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
     if (!ready || !instance) return;
     markers.current.forEach(marker => marker.remove());
     markers.current = [];
-    const addMarker = (position: LatLng, label: string, kind: string) => {
-      const element = document.createElement('div');
+    const addMarker = (position: LatLng, label: string, kind: string, placeName?: string) => {
+      const element = document.createElement(kind === 'driver' ? 'div' : 'button');
+      if (element instanceof HTMLButtonElement) element.type = 'button';
       element.className = `sp-mapbox-marker sp-mapbox-${kind}`;
-      element.setAttribute('role', 'img');
       element.setAttribute('aria-label', label);
       element.title = label;
       element.textContent = kind === 'pickup' ? 'A · PICKUP' : kind === 'destination' ? 'B · DROP' : 'DRIVER';
-      markers.current.push(new mapboxgl.Marker({element, anchor: kind === 'driver' ? 'center' : 'bottom',
-        offset: kind === 'driver' ? [0, 0] : [0, -7]}).setLngLat(toLngLat(position)).addTo(instance));
+      const marker = new mapboxgl.Marker({element, anchor: kind === 'driver' ? 'center' : 'bottom',
+        offset: kind === 'driver' ? [0, 0] : [0, -7]}).setLngLat(toLngLat(position));
+      if (kind !== 'driver') {
+        const popup = document.createElement('div');
+        popup.className = 'sp-mapbox-endpoint-popup';
+        const heading = document.createElement('strong');
+        heading.textContent = kind === 'pickup' ? 'Pickup · A' : 'Destination · B';
+        const detail = document.createElement('p');
+        detail.textContent = placeName?.trim() || (sampleData ? 'Illustrative sample point' : 'Selected route endpoint');
+        popup.append(heading, detail);
+        marker.setPopup(new mapboxgl.Popup({offset: 22}).setDOMContent(popup));
+      }
+      markers.current.push(marker.addTo(instance));
     };
-    addMarker(userLocation, 'Pickup location', 'pickup');
     const active = routes.find(route => route.id === selectedRouteId) || routes[0];
+    const pickup = active?.coordinates?.[0];
     const destination = active?.coordinates?.at(-1);
-    if (destination) addMarker(destination, 'Destination', 'destination');
+    if (validPoint(pickup)) addMarker(pickup, `Pickup: ${pickupName?.trim() || 'route start'}`, 'pickup', pickupName);
+    if (validPoint(destination)) addMarker(destination, `Destination: ${destinationName?.trim() || 'route end'}`, 'destination', destinationName);
     if (driverLocation) addMarker(driverLocation, driverSimulated ? 'Simulated driver' : 'Driver location', 'driver');
-  }, [ready, routes, selectedRouteId, userLocation, driverLocation, driverSimulated]);
+  }, [ready, routes, selectedRouteId, pickupName, destinationName, sampleData, driverLocation, driverSimulated]);
 
   const toggleStyle = () => {
     if (!satelliteEnabled) return;

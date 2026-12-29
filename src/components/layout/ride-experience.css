@@ -77,7 +77,10 @@
 .sp-mapbox-style,.sp-mapbox-trial-note{padding:6px 8px;font-size:10px}
 }
 .sp-mapbox-error { position:absolute; left:16px; bottom:75px; max-width:220px; padding:10px; color:#fff; background:#7f1d1d; border-radius:10px; font-size:12px; }
-.sp-mapbox-marker { z-index:30!important; min-width:76px; height:29px; padding:0 7px; display:grid; place-items:center; background:#10b981; color:#052e25; border:2px solid white; border-radius:9px; box-shadow:0 4px 15px #000b,0 0 0 4px #10b98166; font-size:10px; font-weight:900; letter-spacing:.03em; white-space:nowrap; pointer-events:none; }
+.sp-mapbox-marker { z-index:30!important; min-width:76px; height:29px; padding:0 7px; display:grid; place-items:center; background:#10b981; color:#052e25; border:2px solid white; border-radius:9px; box-shadow:0 4px 15px #000b,0 0 0 4px #10b98166; font-size:10px; font-weight:900; letter-spacing:.03em; white-space:nowrap; cursor:pointer; }
+.sp-mapbox-marker:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+.sp-mapbox-endpoint-popup { color:#17212b; display:grid; gap:4px; max-width:240px; overflow-wrap:anywhere; font-size:12px; }
+.sp-mapbox-endpoint-popup p { margin:0; }
 .sp-mapbox-destination { background:#3182f6; color:white; box-shadow:0 4px 15px #000b,0 0 0 4px #3182f666; }
 .sp-mapbox-driver { min-width:58px; background:#fff; color:#162127; border-color:#162127; box-shadow:0 4px 15px #000b,0 0 0 4px #ffffff55; }
 .sp-mapbox-facility { z-index:10!important; width:30px; height:30px; display:grid; place-items:center; border:2px solid #fff; border-radius:10px; color:#052b24; background:#67e8c2; box-shadow:0 3px 12px #0009,0 0 0 3px #2dd4bf44; font-size:15px; font-weight:900; cursor:pointer; transition:transform .16s ease,box-shadow .16s ease; }

@@ -780,6 +780,8 @@ export const MapPage: React.FC = () => {
             selectedRouteId={selectedRoute?.id}
             onSelectRoute={activeRideId || isWaitingForRide || isNavigating ? undefined : setSelectedRoute}
             userLocation={mapCenter}
+            pickupName={routeConfirmed ? originInput : undefined}
+            destinationName={routeConfirmed ? destinationInput : undefined}
             driverLocation={driverLocation}
             driverSimulated={isRideSimulation}
             sampleData={!routeConfirmed}
