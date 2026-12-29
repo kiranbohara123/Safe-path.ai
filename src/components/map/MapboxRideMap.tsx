@@ -170,9 +170,10 @@ export function MapboxRideMap({routes, selectedRouteId, onSelectRoute, userLocat
       const bounds = active.coordinates.reduce((result, point) => result.extend(toLngLat(point)),
         new mapboxgl.LngLatBounds(toLngLat(active.coordinates[0]), toLngLat(active.coordinates[0])));
       if (driverLocation) bounds.extend(toLngLat(driverLocation));
-      instance.fitBounds(bounds, {padding: {top: 115, bottom: 120, left: 60, right: 60}, maxZoom: 16, duration: 0});
+      instance.fitBounds(bounds, {padding: {top: 115, bottom: 120, left: 60, right: 60}, maxZoom: 16,
+        pitch: threeD ? 40 : 0, duration: 0, retainPadding: false});
     }
-  }, [ready, data, routes, selectedRouteId, sampleData]);
+  }, [ready, data, routes, selectedRouteId, sampleData, threeD]);
 
   React.useEffect(() => {
     const instance = map.current;
